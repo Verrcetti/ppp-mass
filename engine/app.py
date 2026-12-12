@@ -1,0 +1,64 @@
+"""PPP.Mass entry points for the app (Pyodide worker)."""
+import json, math, numpy as np
+import mass, check_mass
+
+_S = {}
+
+def _j(o): return json.dumps(o, ensure_ascii=False, separators=(',', ':'))
+
+def open_job(data, fname):
+    try:
+        J = mass.open_job(bytes(data), fname)
+        if not J['mats']: return _j(dict(ok=False, error='ไม่พบชิ้นงานในไฟล์'))
+        _S.clear(); _S['job'] = J
+        mats = []
+        for w, m in J['mats'].items():
+            area = sum(p['area'] for p in m['parts'])
+            mats.append(dict(wood=w, wood_txt=mass.WOODTXT(w), thick=m['thick'], sheets=len(m['sheets']), parts=len(m['parts']),
+                             cham=sum(1 for p in m['parts'] if p['has_r45']), colors=sorted(m['colors']),
+                             util=round(100 * area / (len(m['sheets']) * mass.SW * mass.SH), 1)))
+        return _j(dict(ok=True, base=J['base'], mats=mats, notes=J['notes']))
+    except ValueError as e:
+        return _j(dict(ok=False, error=str(e)))
+
+def table_row(n):
+    J = _S['job']; P = mass.plan(J, int(n), full=False)
+    tot = sum(p['nsheets'] for p in P)
+    area = sum(sum(q['area'] for q in J['mats'][p['wood']]['parts']) * int(n) for p in P)
+    return _j(dict(n=int(n), total=tot, util=round(100 * area / (tot * mass.SW * mass.SH), 1),
+                   per=[dict(wood=p['wood'], nsheets=p['nsheets'], util=round(100 * p['util'], 1)) for p in P]))
+
+def _pv(items, W, H):
+    out = []
+    for it in items:
+        p = it['pts']
+        if len(p) > 300: p = p[::int(math.ceil(len(p) / 300))]
+        out.append(dict(c=it['rgb'] or '#000000', p=np.round(p, 1).ravel().tolist()))
+    return dict(W=W, H=H, d=out)
+
+def make(n):
+    try:
+        J = _S['job']; n = int(n)
+        P = mass.plan(J, n, full=True)
+        data, frames = mass.write_eps(J, P, n)
+        R = check_mass.check(J, P, data, n)
+        _S['eps'] = data
+        sheets = []; num = 0
+        for p in P:
+            for s in p['sheets']:
+                num += 1
+                items = mass.sheet_items(s)
+                W, H = (s['src']['W'], s['src']['H']) if s['kind'] == 'orig' else (mass.SW, mass.SH)
+                sheets.append(dict(no=num, wood=p['wood'], wood_txt=mass.WOODTXT(p['wood']), count=s['count'], cham=s['cham'],
+                                   kind=s['kind'], util=round(100 * s['area'] / (W * H), 1),
+                                   parts=(len(s['place']) if s['kind'] == 'new' else sum(1 for q in J['mats'][p['wood']]['parts'] if q['sheet'] == s['src']['index'])),
+                                   pv=_pv(items, W, H)))
+        mats = [dict(wood=p['wood'], wood_txt=mass.WOODTXT(p['wood']), nsheets=p['nsheets'], orig=p['orig'], kept=p['kept'],
+                     util=round(100 * p['util'], 1), parts=p['nparts']) for p in P]
+        return _j(dict(ok=not R['errors'], n=n, mats=mats, sheets=sheets, errors=R['errors'], notes=R['notes'],
+                       total=sum(p['nsheets'] for p in P), size=len(data)))
+    except ValueError as e:
+        return _j(dict(ok=False, error=str(e), errors=[str(e)]))
+
+def last_eps():
+    return _S.get('eps', b'')

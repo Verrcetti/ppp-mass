@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PPP.Mass</title>
+<meta name="theme-color" content="#17191c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PPP.Mass">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+@font-face{font-family:'IBM Plex Sans Thai';font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-thai-thai-400-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-thai-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-thai-thai-500-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-thai-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-thai-thai-600-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-thai-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* Same family as PPP Viewer: graphite housing, spoilboard work area, one orange accent */
+:root{color-scheme:light dark;--bg:light-dark(#f2f0eb,#101214);--hous:#17191c;--line:light-dark(#d8d3c8,#2d3237);--ink:light-dark(#191b1e,#eceae6);--mute:light-dark(#6c6a64,#9aa0a6);--board:#efe6d4;--acc:#ff8c00;--panel:light-dark(#ffffff,#181b1f);--ok:light-dark(#2b8a3e,#51cf66);--bad:light-dark(#c92a2a,#ff6b6b);--warn:light-dark(#8a5a00,#ffc078);--bh:56px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#bar{position:fixed;inset:0 0 auto 0;height:calc(var(--bh) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));background:var(--hous);color:#eceae6;display:flex;align-items:center;gap:10px;z-index:20}
+#bar .logo{width:30px;height:30px;flex:none}
+#bar h1{font-size:17px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+#bar .ver{font-size:12px;font-weight:500;margin-left:8px;padding:1px 8px;border-radius:99px;border:1px solid #3a3f45;color:#b9bdc2;vertical-align:2px}
+.ib{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
+.ib:hover{background:#2a2e33}.ib svg{width:22px;height:22px}
+main{position:fixed;inset:calc(var(--bh) + env(safe-area-inset-top)) 0 0 0}
+.screen{position:absolute;inset:0;display:none}.screen.on{display:block}
+/* home */
+#home{overflow:auto;padding-bottom:env(safe-area-inset-bottom)}
+.hero{background:var(--hous);color:#eceae6;padding:26px max(18px,5vw) 34px;position:relative;overflow:hidden}
+.hero .co{font-size:clamp(26px,6vw,40px);line-height:1.15;margin:0 0 6px;font-weight:600;position:relative}
+.hero h2{font-size:clamp(22px,4.6vw,34px);line-height:1.15;margin:0 0 10px;font-weight:600;text-wrap:balance;max-width:18em;position:relative}
+.hero p{margin:0 0 20px;color:#b9bdc2;max-width:34em;position:relative}
+.hero svg.art{position:absolute;right:-20px;top:-6px;width:min(46vw,400px);opacity:.9;pointer-events:none}
+@media(max-width:700px){.hero svg.art{display:none}}
+.big{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 22px;border:0;border-radius:14px;background:var(--acc);color:#1b1205;font-weight:600;font-size:17px;cursor:pointer;position:relative}
+.big:disabled{opacity:.55;cursor:default}
+#eng{margin-top:12px;font-size:13px;color:#8d939a;position:relative;display:flex;align-items:center;gap:8px}
+#eng .dot{width:9px;height:9px;border-radius:50%;background:#868e96;flex:none}#eng.ready .dot{background:#51cf66}#eng.busy .dot{background:var(--acc);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.sec{padding:18px max(18px,5vw) 4px}
+.sec h3{font-size:15px;margin:0 0 10px;font-weight:600}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.lg{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.lg i{flex:none;width:22px;height:6px;border-radius:3px;margin-top:9px}
+.lg.wide{grid-column:1/-1}.woods{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px;margin:8px 0 6px}.lg .woods span{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:14px}.lg .woods i{display:inline-block;flex:none;width:18px;height:18px;border-radius:5px;margin:0;border:1px solid rgba(127,127,127,.4)}
+.lg b{font-weight:600}.lg span{display:block;color:var(--mute);font-size:13px}
+ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin:3px 0}
+.updrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(18px,5vw) 0}
+.updrow button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer}
+#updS{font-size:13px;color:var(--mute)}
+.tip{font-size:13px;color:var(--mute);padding:16px max(18px,5vw) 30px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;margin:0}
+.tip span{display:block}.tip .th{font-weight:600;color:var(--ink)}.tip .by{align-self:flex-end;white-space:nowrap}
+#dropov{position:fixed;inset:0;z-index:50;background:rgba(23,25,28,.82);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:600;border:4px dashed var(--acc)}
+/* job screen */
+#job{display:none}
+#job.on{display:grid;grid-template-rows:minmax(0,55%) minmax(0,45%)}
+@media(min-width:900px){#job.on{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 420px}}
+#view{position:relative;background:light-dark(#e9e5dc,#0d0f11);overflow:hidden;touch-action:none}
+#cv{display:block;width:100%;height:100%}
+#vtools{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;right:10px}
+.chip{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:var(--panel);cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{border-color:var(--acc);color:light-dark(#b35f00,#ffb35c)}
+#vfile{position:absolute;left:10px;bottom:12px;right:10px;font-size:13px;color:var(--mute);pointer-events:none}
+#simw{position:absolute;left:10px;right:10px;bottom:8px;display:flex;gap:10px;align-items:center;font-size:12px;color:var(--mute)}
+#simw input{flex:1}
+#xy:empty{display:none}#xy{position:absolute;right:10px;top:54px;font-size:12px;color:var(--mute);background:var(--panel);padding:2px 8px;border-radius:8px;border:1px solid var(--line)}
+@media(pointer:coarse){#xy{display:none}}
+#panel{overflow:auto;background:var(--panel);border-top:1px solid var(--line);padding:12px 14px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:900px){#panel{border-top:0;border-left:1px solid var(--line)}}
+.fh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.fh .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.fh small{color:var(--mute)}
+.sheet{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.sheet h4{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sw{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.2)}
+.sel{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.sel label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:2px;flex:1;min-width:110px}
+.sel select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--panel)}
+.kc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.kc span{font-size:12px;padding:2px 8px;border-radius:99px;background:light-dark(#f1efe9,#22262b);display:inline-flex;align-items:center;gap:5px}
+.kc i{width:10px;height:4px;border-radius:2px;display:inline-block}
+.note{font-size:13px;color:var(--warn);margin:4px 0}
+.ask{border:1px solid var(--acc);border-radius:12px;padding:10px 12px;margin:8px 0;background:light-dark(#fff8ee,#241c12);font-size:14px}.ask .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.file{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:8px}
+.file .row{display:flex;align-items:center;gap:8px}
+.file .st{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:600;color:#fff}
+.st.ok{background:var(--ok)}.st.bad{background:var(--bad)}.st.run{background:#868e96;animation:pulse 1s infinite}
+.file .nm{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.file .sm{font-size:13px;color:var(--mute);margin:2px 0 6px 34px}
+.file .err{font-size:13px;color:var(--bad);margin:4px 0 6px 34px;padding-left:16px}
+.file .acts{display:flex;gap:8px;margin-left:34px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1b1205;font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.cur{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.all{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+#tplist{margin:6px 0 0}
+.tp{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:13px;cursor:pointer;border-radius:8px}
+.tp input{width:18px;height:18px;accent-color:var(--acc)}.tp small{margin-left:auto;color:var(--mute)}
+.tp.hl{background:light-dark(#fff3e0,#2b2418)}
+#busy{position:fixed;inset:0;z-index:40;background:rgba(16,18,20,.55);display:grid;place-items:center}
+#busy div{background:var(--hous);color:#eceae6;border:1px solid #ff8c00;border-radius:16px;padding:18px 22px;max-width:min(420px,90vw);text-align:center}
+#busy b{display:block;font-size:17px;margin-bottom:4px}#busy span{font-size:14px;color:#b9bdc2}
+#upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:12px;background:#17191c;color:#eceae6;border:1px solid #ff8c00;border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.35);width:min(560px,calc(100% - 24px))}
+#updT{flex:1;font-size:14px}
+#updGo{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#ff8c00;color:#1b1205;font-weight:600;cursor:pointer;white-space:nowrap}
+#dlBtn{position:relative}.dln{position:absolute;right:4px;top:4px;min-width:16px;height:16px;border-radius:8px;background:#ff8c00;color:#1b1205;font-size:11px;font-weight:600;line-height:16px;padding:0 4px}
+#dlPanel{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(var(--bh) + env(safe-area-inset-top) + 6px);z-index:46;width:min(420px,calc(100% - 24px));max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:10px 14px}
+.dlh{display:flex;align-items:center;justify-content:space-between}#dlList{list-style:none;margin:4px 0;padding:0}#dlList li{padding:6px 0;border-bottom:1px solid var(--line)}#dlList small{display:block;color:var(--mute)}.dln2{font-size:13px;color:var(--mute);margin:8px 0 4px}
+#msg{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--bh) + env(safe-area-inset-top) + 12px);z-index:45;background:var(--panel);border:1px solid var(--bad);color:var(--ink);border-radius:12px;padding:10px 14px;width:min(560px,calc(100% - 24px));box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
+#msg button{float:right;border:0;background:transparent;cursor:pointer;font-size:18px;line-height:1;margin-left:8px}
+
+.tb{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}.tb th,.tb td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tb th:first-child,.tb td:first-child{text-align:left}.tb th{color:var(--mute);font-weight:500}
+.tb .sw{display:inline-block;vertical-align:-2px;margin-right:6px;width:12px;height:12px}
+.sel1 tr[data-n]{cursor:pointer}.sel1 tr.best td{color:light-dark(#b35f00,#ffb35c)}.sel1 tr.cur td{background:light-dark(#fff3e0,#2b2418)}
+.sel input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--panel);width:100%}
+.slist{display:flex;flex-direction:column;gap:6px;margin:10px 0}.srow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;text-align:left;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font-size:14px}.srow.cur{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+</style>
+</head>
+<body>
+<header id="bar">
+ <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
+ <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="5" width="20" height="22" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.4" opacity=".55"/><g fill="none" stroke="#ff8c00" stroke-width="1.8"><rect x="9" y="8" width="6" height="6" rx="1"/><rect x="17" y="8" width="6" height="6" rx="1"/><rect x="9" y="17" width="6" height="6" rx="1"/><rect x="17" y="17" width="6" height="6" rx="1"/></g></svg>
+ <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 1.0</span></h1>
+ <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
+ <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
+</header>
+<input type="file" id="fi" accept=".eps,application/postscript" hidden>
+<main>
+<section class="screen on" id="home">
+ <div class="hero">
+  <svg class="art" viewBox="0 0 420 300" aria-hidden="true">
+   <rect x="40" y="30" width="110" height="240" rx="6" fill="#efe6d4" opacity=".1" stroke="#efe6d4" stroke-opacity=".3"/>
+   <rect x="58" y="50" width="74" height="60" rx="6" fill="none" stroke="#57d669" stroke-width="2.4"/>
+   <rect x="58" y="125" width="34" height="70" rx="5" fill="none" stroke="#57d669" stroke-width="2.4"/>
+   <path d="M168 150h40m-12-10 12 10-12 10" stroke="#ff8c00" stroke-width="3" fill="none"/>
+   <rect x="230" y="30" width="150" height="240" rx="6" fill="#efe6d4" opacity=".1" stroke="#efe6d4" stroke-opacity=".3"/>
+   <g fill="none" stroke="#57d669" stroke-width="2.4"><rect x="244" y="44" width="56" height="46" rx="5"/><rect x="310" y="44" width="56" height="46" rx="5"/><rect x="244" y="100" width="56" height="46" rx="5"/><rect x="310" y="100" width="56" height="46" rx="5"/>
+   <rect x="244" y="156" width="26" height="54" rx="4"/><rect x="276" y="156" width="26" height="54" rx="4"/><rect x="308" y="156" width="26" height="54" rx="4"/><rect x="340" y="156" width="26" height="54" rx="4"/></g>
+  </svg>
+  <div class="co">พิพัฒนพงศ์การช่าง</div>
+  <h2>แอพพลิเคชั่นจัดเรียงชิ้นงานจาก 1 ชุดเป็นหลายชุด ให้ประหยัดไม้ที่สุด</h2>
+  <p>ลากไฟล์ EPS ของงาน 1 ชุด (ทุกแผ่น) เข้ามา แอพพลิเคชั่นจะคำนวณว่าทำกี่ชุดคุ้มไม้ที่สุด แล้วจัดชิ้นงานลงแผ่น 1219 × 2420 ตามกติกาของร้าน ได้ไฟล์ EPS พร้อมส่งต่อ PPP.CNC ทำไฟล์ตัด</p>
+  <button class="big" id="openBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h6l2 2h10v10H3z"/></svg>เลือกไฟล์ EPS</button>
+  <div id="eng"><span class="dot"></span><span id="engT">เครื่องคำนวณยังไม่ได้โหลด</span></div>
+ </div>
+ <div class="sec">
+  <h3>กติกาการจัด</h3>
+  <div class="legend">
+   <div class="lg"><i style="background:#57d669"></i><div><b>1 แผ่น = 1 ชนิดไม้</b><span>แยกแผ่นตามสีชิ้นงาน (เขียว MDF6 · แดง MDF9 · ส้ม PLY9 · ชมพูบานเย็น PLY5 · ฟ้า MDF4 · น้ำตาลแดง กระดาษอัด 2.5)</span></div></div>
+   <div class="lg"><i style="background:#1971c2"></i><div><b>ระยะห่าง 15 มม.</b><span>ระหว่างชิ้นงาน และจากขอบแผ่น</span></div></div>
+   <div class="lg"><i style="background:#ff0000"></i><div><b>ด้าน Chamfer (R45) 30 มม.</b><span>เฉพาะด้านที่มีเส้น R45 ทั้งถึงชิ้นอื่นและถึงขอบแผ่น · ชิ้น R45 รวมไว้ให้อยู่น้อยแผ่นที่สุด</span></div></div>
+   <div class="lg"><i style="background:#ff8c00"></i><div><b>ย้าย + หมุนเท่านั้น</b><span>หมุนได้ 0 / 90 / 180 / 270° ไม่ mirror ไม่แก้รูปทรง · ชิ้นเล็กใส่ในช่องของชิ้นใหญ่ได้</span></div></div>
+   <div class="lg"><i style="background:#868e96"></i><div><b>ถ้าผังเดิมดีกว่า ใช้ผังเดิม</b><span>แผ่นที่ 1 ชุดเต็มแผ่นอยู่แล้ว จะใช้ผังเดิมแล้วบอกว่า "ตัด N แผ่น"</span></div></div>
+  </div>
+ </div>
+ <div class="sec">
+  <h3>export จาก CorelDRAW</h3>
+  <ol class="how">
+   <li>เลือกงาน 1 ชุดครบทุกแผ่น พร้อมกรอบสี่เหลี่ยมดำของแต่ละแผ่น</li>
+   <li>File › Export (Ctrl+E) › EPS · ติ๊ก Selected only · Text เป็น <b>Curves</b></li>
+   <li>ตั้งชื่อเป็นชื่องาน เช่น <b>CF9N.eps</b> แล้วลากไฟล์มาวางที่นี่</li>
+   <li>เลือกจำนวนชุด กดจัดเรียง ตรวจภาพ แล้วบันทึก EPS หรือส่งต่อ PPP.CNC</li>
+  </ol>
+ </div>
+ <div class="updrow"><button id="chkUpd">ตรวจหาอัปเดต</button><span id="updS"></span></div>
+ <p class="tip"><span><span class="th">ติดตั้งเป็นแอพพลิเคชั่น ใช้ได้แม้ไม่มีเน็ต</span>
+  <span>iPhone: Safari › ปุ่มแชร์ › เพิ่มไปยังหน้าจอโฮม</span>
+  <span>Android: Chrome › ⋮ › เพิ่มลงในหน้าจอหลัก</span>
+  <span>PC: Chrome / Edge › ไอคอนติดตั้งในช่องที่อยู่</span></span>
+  <span class="by">พัฒนาโดย พิสิษฐ์ ชัยศรีโสภณกิจ (Bird)</span></p>
+</section>
+
+<section class="screen" id="job">
+ <div id="view"><canvas id="cv"></canvas>
+  <div id="vtools"><button class="chip" id="fit">ดูทั้งแผ่น</button><button class="chip" id="prevS">‹ แผ่นก่อน</button><button class="chip" id="nextS">แผ่นถัดไป ›</button></div>
+  <div id="xy"></div>
+  <div id="vfile"></div>
+ </div>
+ <div id="panel">
+  <div class="fh"><span class="nm" id="fname"></span><small id="fsize"></small></div>
+  <div id="mats"></div>
+  <div class="sheet" id="setsBox"><h4>จำนวนชุด</h4>
+   <div id="tbl"></div>
+   <div class="sel" style="align-items:flex-end"><label>จัดกี่ชุด<input type="number" id="nIn" min="1" max="30" value="1" inputmode="numeric"></label><button class="btn pri" id="goBtn">จัดเรียง</button></div>
+  </div>
+  <div id="result"></div>
+ </div>
+</section>
+</main>
+<div id="dropov" hidden>วางไฟล์ EPS ที่นี่</div>
+<div id="busy" hidden><div><b id="busyT">กำลังทำงาน</b><span id="busyS"></span></div></div>
+<div id="upd" hidden role="status"><span id="updT">มีรุ่นใหม่</span><button id="updGo">อัปเดตเลย</button></div>
+<div id="dlPanel" hidden><div class="dlh"><b>ไฟล์ที่บันทึกในรอบนี้</b><button class="ib" id="dlX" aria-label="ปิด">×</button></div><ul id="dlList"></ul>
+ <p class="dln2"><b>เปิดโฟลเดอร์ที่เก็บไฟล์:</b> แอพพลิเคชั่นบนเว็บเปิดหน้าต่างโฟลเดอร์ของ Windows เองไม่ได้ ให้กด <b>Ctrl + J</b> หรือกดไอคอนดาวน์โหลดของ Chrome / Edge แล้วกดรูปโฟลเดอร์ข้างชื่อไฟล์ · ถ้าอยากให้ไฟล์ไปอยู่โฟลเดอร์งานเลย ใช้ปุ่ม <b>บันทึกเป็น…</b></p></div>
+<div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
+<script>
+const APP_VER='V 1.0';
+const $=id=>document.getElementById(id);
+const WCOL={MDF6:'#57d669',MDF9:'#ff2b2b',PLY9:'#ff8c00',PLY5:'#ff00ff',MDF4:'#0a7db5','กระดาษอัด2.5':'#663333'};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function showMsg(t,ok){$('msgT').textContent=t;$('msg').hidden=false;$('msg').style.borderColor=ok?'var(--ok)':'';if(ok)setTimeout(()=>$('msg').hidden=true,5000)}
+$('msgX').onclick=()=>$('msg').hidden=true;
+function busy(t,s){$('busy').hidden=!t;if(t){$('busyT').textContent=t;$('busyS').textContent=s||''}}
+
+/* ---------- engine worker ---------- */
+let W=null,engReady=false,reqId=0;const pend={};
+function eng(st,t){$('eng').className=st;$('engT').textContent=t}
+function startEngine(){if(W)return;W=new Worker('worker.js');eng('busy','กำลังเตรียมเครื่องคำนวณ… (ครั้งแรกโหลดประมาณ 17 MB แล้วใช้ออฟไลน์ได้)');
+ W.onmessage=e=>{const m=e.data;
+  if(m.t==='status'){eng('busy',m.msg);if(!$('busy').hidden)$('busyS').textContent=m.msg}
+  else if(m.t==='ready'){engReady=true;eng('ready','เครื่องคำนวณพร้อม')}
+  else if(m.t==='error'){const p=pend[m.id];if(p){delete pend[m.id];p.rej(new Error(m.msg))}else{eng('','โหลดเครื่องคำนวณไม่ได้: '+m.msg);showMsg('โหลดเครื่องคำนวณไม่ได้: '+m.msg)}}
+  else{const p=pend[m.id];if(p){delete pend[m.id];p.res(m.res)}}};
+ W.onerror=e=>{eng('','เครื่องคำนวณขัดข้อง: '+(e.message||''));showMsg('เครื่องคำนวณขัดข้อง: '+(e.message||'ลองโหลดหน้าใหม่'))};
+ W.postMessage({t:'boot',v:APP_VER,id:-1})}
+function call(msg,transfer){return new Promise((res,rej)=>{const id=++reqId;pend[id]={res,rej};W.postMessage(Object.assign({id,v:APP_VER},msg),transfer||[])})}
+startEngine();
+
+/* ---------- open file ---------- */
+let JOB=null,RES=null,CURS=0;
+$('openBtn').onclick=$('openBtn2').onclick=()=>$('fi').click();
+$('fi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openFile(f)};
+async function openFile(f){
+ if(!/\.eps$/i.test(f.name)){showMsg('รับเฉพาะไฟล์ .eps ที่ export จาก CorelDRAW');return}
+ busy('กำลังอ่านไฟล์ '+f.name,engReady?'':'รอเครื่องคำนวณโหลดเสร็จ…');
+ try{const buf=await f.arrayBuffer();const r=await call({t:'open',buf,name:f.name},[buf]);
+  if(!r.ok){busy();showMsg('อ่านไฟล์ไม่ได้: '+r.error);return}
+  JOB=Object.assign(r,{name:f.name,size:f.size,rows:[]});RES=null;show('job');renderJob();
+  for(let n=1;n<=6;n++){if(!JOB)return;busy('กำลังเทียบจำนวนชุด',`ลองจัด ${n} ชุด (จาก 6)`);const row=await call({t:'row',n});if(!JOB)return;JOB.rows.push(row);renderTable()}
+  const best=JOB.rows.reduce((a,b)=>b.util>a.util+0.05?b:a);JOB.best=best.n;$('nIn').value=best.n;renderTable();busy();
+ }catch(e){busy();showMsg('ทำไฟล์ไม่ได้: '+e.message)}}
+const woodTxt=w=>w==='กระดาษอัด2.5'?'กระดาษอัด 2.5':w;
+function sw(w){return `<span class="sw" style="background:${WCOL[w]||'#999'}"></span>`}
+function renderJob(){$('fname').textContent=JOB.name;$('fsize').textContent=(JOB.size/1048576).toFixed(1)+' MB · งาน 1 ชุด';
+ $('mats').innerHTML=`<div class="sheet"><h4>งาน 1 ชุดในไฟล์</h4><table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>ชิ้น</th><th>ชิ้น R45</th><th>ใช้ไม้</th></tr>${JOB.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td>${m.sheets}</td><td>${m.parts}</td><td>${m.cham}</td><td>${m.util}%</td></tr>`).join('')}</table>${JOB.notes.length?`<div class="note">${JOB.notes.map(esc).join('<br>')}</div>`:''}</div>`;
+ renderTable();renderResult()}
+function renderTable(){if(!JOB)return;const R=JOB.rows;
+ $('tbl').innerHTML=R.length?`<table class="tb sel1"><tr><th>ชุด</th>${JOB.mats.map(m=>`<th>${sw(m.wood)}${esc(m.wood_txt)}</th>`).join('')}<th>รวม</th><th>ใช้ไม้</th></tr>${R.map(r=>`<tr data-n="${r.n}" class="${JOB.best===r.n?'best':''}${+$('nIn').value===r.n?' cur':''}"><td>${r.n}${JOB.best===r.n?' ★':''}</td>${r.per.map(p=>`<td>${p.nsheets}</td>`).join('')}<td><b>${r.total}</b></td><td>${r.util}%</td></tr>`).join('')}</table><p class="hint" style="margin:6px 0 0">ตัวเลข = จำนวนแผ่นไม้ (คำนวณแบบเร็ว ตอนกดจัดเรียงจะลองละเอียดกว่านี้) · ★ = ใช้ไม้คุ้มที่สุด · แตะแถวเพื่อเลือก</p>`:'<p class="hint">กำลังคำนวณ…</p>';
+ document.querySelectorAll('#tbl tr[data-n]').forEach(tr=>tr.onclick=()=>{$('nIn').value=tr.dataset.n;renderTable()})}
+$('nIn').oninput=renderTable;
+$('goBtn').onclick=async()=>{const n=Math.max(1,Math.min(30,parseInt($('nIn').value)||1));$('nIn').value=n;
+ busy(`กำลังจัดเรียง ${n} ชุด`,'ลองจัดหลายแบบแล้วเลือกแบบที่ใช้แผ่นน้อยที่สุด จากนั้นอ่านไฟล์กลับมาตรวจระยะทุกชิ้น (อาจใช้เวลาครึ่งนาทีถึงนาที)');
+ try{const r=await call({t:'make',n});busy();if(r.error&&!r.sheets){showMsg('จัดเรียงไม่ได้: '+r.error);return}RES=r;CURS=0;renderResult();drawSheet()}catch(e){busy();showMsg('จัดเรียงไม่ได้: '+e.message)}};
+function renderResult(){const el=$('result');if(!RES){el.innerHTML='';P=null;draw();return}
+ const r=RES;let h=`<div class="sheet"><h4>ผลจัด ${r.n} ชุด · ใช้ไม้ ${r.total} แผ่น</h4>
+ <div class="file" style="border:0;padding-top:0"><div class="row"><span class="st ${r.ok?'ok':'bad'}">${r.ok?'✓':'✗'}</span><span class="nm">${r.ok?'ตรวจผ่าน: ครบทุกชิ้น ระยะห่างตามกติกา':'ไม่ผ่านการตรวจ — บันทึกไม่ได้'}</span></div>
+ ${r.errors.length?`<ul class="err">${r.errors.slice(0,8).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}</div>
+ <table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>เดิม×${r.n}</th><th>ใช้ไม้</th><th></th></tr>${r.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td><b>${m.nsheets}</b></td><td>${m.orig*r.n}</td><td>${m.util}%</td><td>${m.kept?'ใช้ผังเดิม':(m.orig*r.n-m.nsheets>0?`ประหยัด ${m.orig*r.n-m.nsheets} แผ่น`:'')}</td></tr>`).join('')}</table>
+ ${r.notes.length?`<div class="note">${r.notes.map(esc).join('<br>')}</div>`:''}
+ <div class="slist">${r.sheets.map((s,i)=>`<button class="srow${i===CURS?' cur':''}" data-i="${i}">${sw(s.wood)}<b>แผ่น ${s.no}</b> ${esc(s.wood_txt)}${s.cham?' · R45':''} · ${s.parts} ชิ้น · ${s.util}%${s.count>1?` · <b>ตัด ${s.count} แผ่น</b>`:''}${s.kind==='orig'?' · ผังเดิม':''}</button>`).join('')}</div>
+ <div class="all"><button class="btn pri" id="saveEps"${r.ok?'':' disabled'}>บันทึก EPS</button>${window.showSaveFilePicker?`<button class="btn" id="saveAsEps"${r.ok?'':' disabled'}>บันทึกเป็น…</button>`:''}<button class="btn" id="toCnc"${r.ok?'':' disabled'}>ส่งต่อ PPP.CNC ทำไฟล์ตัด</button></div>
+ <p class="hint">ไฟล์ EPS มีกรอบ 1219 × 2420 ทุกแผ่น พร้อมป้ายใต้กรอบ (เช่น 1.1 … R45 / 1.2 … 2.5MM, X2 = ตัด 2 แผ่น) เปิดใน CorelDRAW ด้วย File › Import ได้</p></div>`;
+ el.innerHTML=h;
+ el.querySelectorAll('.srow').forEach(b=>b.onclick=()=>{CURS=+b.dataset.i;renderResult();drawSheet()});
+ if($('saveEps'))$('saveEps').onclick=()=>saveEps(false);if($('saveAsEps'))$('saveAsEps').onclick=()=>saveEps(true);if($('toCnc'))$('toCnc').onclick=toCnc}
+function epsName(){return `${JOB.base} ${RES.n} ชุด.eps`}
+async function getEps(){return await call({t:'eps'})}
+async function saveEps(as){try{const buf=await getEps();const name=epsName();
+  if(as){const last=await idbGet('lastFile');const h=await showSaveFilePicker(Object.assign({suggestedName:name,types:[{description:'EPS',accept:{'application/postscript':['.eps']}}]},last?{startIn:last}:{startIn:'downloads'}));
+   const w=await h.createWritable();await w.write(buf);await w.close();idbSet('lastFile',h);logSave(h.name,'ที่ที่เลือกเอง (บันทึกเป็น…)')}
+  else{download(new Blob([buf],{type:'application/postscript'}),name);logSave(name,'โฟลเดอร์ดาวน์โหลด (Downloads)')}}catch(e){if(e.name!=='AbortError')showMsg('บันทึกไม่ได้: '+e.message)}}
+async function toCnc(){try{const buf=await getEps();
+  const db=await new Promise((res,rej)=>{const q=indexedDB.open('ppp-handoff',1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  await new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put({name:epsName(),buf,t:Date.now()},'eps');t.oncomplete=res;t.onerror=()=>rej(t.error)});
+  const w=window.open('../ppp-cnc/?from=mass','_blank');if(!w)location.href='../ppp-cnc/?from=mass'}catch(e){showMsg('ส่งต่อไม่ได้: '+e.message)}}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+
+/* ---------- preview canvas ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');let P=null,view={s:1,x:0,y:0};
+function drawSheet(){if(!RES||!RES.sheets.length){P=null;draw();return}const s=RES.sheets[CURS];P=s.pv;
+ $('vfile').textContent=`แผ่น ${s.no} จาก ${RES.sheets.length} · ${woodTxt(s.wood)}${s.cham?' · มี R45':''} · ${s.parts} ชิ้น · ใช้ไม้ ${s.util}%${s.count>1?` · ตัด ${s.count} แผ่น`:''}`;requestAnimationFrame(()=>{fit();draw()})}
+function fit(){if(!P)return;const w=cv.clientWidth,h=cv.clientHeight;const s=Math.min((w-24)/P.W,(h-110)/P.H);view={s,x:(w-P.W*s)/2,y:56+(h-110+P.H*s)/2}}
+const X=x=>view.x+x*view.s,Y=y=>view.y-y*view.s;
+function draw(){const dpr=devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cv.clientWidth,cv.clientHeight);if(!P)return;
+ ctx.fillStyle='#efe6d4';ctx.strokeStyle='#5c564c';ctx.lineWidth=1;ctx.fillRect(X(0),Y(P.H),P.W*view.s,P.H*view.s);ctx.strokeRect(X(0),Y(P.H),P.W*view.s,P.H*view.s);
+ const by={};P.d.forEach(o=>(by[o.c]=by[o.c]||[]).push(o.p));
+ for(const c in by){ctx.strokeStyle=c.toLowerCase()==='#ffff00'?'#c9a600':c;ctx.lineWidth=c==='#FF0000'||c==='#000000'?1.6:1.1;ctx.beginPath();for(const a of by[c]){ctx.moveTo(X(a[0]),Y(a[1]));for(let i=2;i<a.length;i+=2)ctx.lineTo(X(a[i]),Y(a[i+1]))}ctx.stroke()}
+ ctx.fillStyle='#2b2f34';ctx.font='12px "IBM Plex Sans Thai",sans-serif';ctx.fillText('0,0',X(0)+3,Y(0)-4)}
+$('fit').onclick=()=>{fit();draw()};
+$('prevS').onclick=()=>{if(RES&&CURS>0){CURS--;renderResult();drawSheet()}};$('nextS').onclick=()=>{if(RES&&CURS<RES.sheets.length-1){CURS++;renderResult();drawSheet()}};
+const pts=new Map();let pinch=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:view.s,x:view.x,y:view.y,c:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();$('xy').textContent=P?`X ${((e.clientX-r.left-view.x)/view.s).toFixed(1)}  Y ${((view.y-e.clientY+r.top)/view.s).toFixed(1)}`:'';
+ if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size===1){view.x+=e.clientX-prev[0];view.y+=e.clientY-prev[1];draw()}
+ else if(pts.size===2&&pinch){const[a,b]=[...pts.values()];const f=Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d,c=[(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top],c0=[pinch.c[0]-r.left,pinch.c[1]-r.top];
+  view.s=pinch.s*f;view.x=c[0]-(c0[0]-pinch.x)*f;view.y=c[1]-(c0[1]-pinch.y)*f;draw()}});
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,f=e.deltaY<0?1.25:0.8;view.x=mx-(mx-view.x)*f;view.y=my-(my-view.y)*f;view.s*=f;draw()},{passive:false});
+window.addEventListener('resize',()=>{if(P){fit();draw()}});
+
+/* ---------- screens, drag & drop, desktop file handler ---------- */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('back').hidden=id==='home';if(id==='home'){JOB=null;RES=null;P=null}}
+$('back').onclick=()=>show('home');
+let dc=0;window.addEventListener('dragenter',e=>{e.preventDefault();dc++;$('dropov').hidden=false});
+window.addEventListener('dragleave',e=>{if(--dc<=0){dc=0;$('dropov').hidden=true}});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();dc=0;$('dropov').hidden=true;const f=e.dataTransfer.files[0];if(f)openFile(f)});
+if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(p.files&&p.files.length){const f=await p.files[0].getFile();openFile(f)}});
+$('dlBtn').onclick=()=>{$('dlPanel').hidden=!$('dlPanel').hidden;dlRender()};$('dlX').onclick=()=>$('dlPanel').hidden=true;
+
+/* save history, Save As, remembered folder (File System Access, Chrome/Edge on PC) */
+const SAVED=[];
+function logSave(name,where){SAVED.unshift({name,where,t:new Date()});$('dlBtn').hidden=false;$('dlN').textContent=SAVED.length;if(!$('dlPanel').hidden)dlRender()}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('ppp-mass',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){try{const db=await idb();return await new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
+async function idbSet(k,v){try{const db=await idb();db.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}}
+async function saveAs(f){try{const last=await idbGet('lastFile');
+  const h=await showSaveFilePicker(Object.assign({suggestedName:f.name,types:[{description:'G-code (.tap)',accept:{'text/plain':['.tap']}}]},last?{startIn:last}:{startIn:'downloads'}));
+  const w=await h.createWritable();await w.write(f.tap);await w.close();idbSet('lastFile',h);logSave(h.name,'ที่ที่เลือกเอง (บันทึกเป็น…)')}
+ catch(e){if(e.name!=='AbortError')showMsg('บันทึกไม่ได้: '+e.message)}}
+function dlRender(){$('dlList').innerHTML=SAVED.length?SAVED.map(x=>`<li><b>${esc(x.name)}</b><small>${esc(x.where)} · ${x.t.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</small></li>`).join(''):'<li><small>ยังไม่ได้บันทึกไฟล์</small></li>'}
+
+/* ---------- offline + in-app update (same scheme as PPP Viewer) ---------- */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+ let wanted=false,reg=null,reloading=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;if(wanted||!JOB){reloading=true;location.reload()}});
+ async function newInfo(){try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});return await r.json()}catch(e){return null}}
+ async function offer(w){const v=await newInfo();$('updT').textContent=`มีรุ่นใหม่ ${v&&v.version||''}`+(v&&v.notes?` · ${v.notes}`:'');$('upd').hidden=false;
+  $('updGo').onclick=()=>{wanted=true;$('updGo').textContent='กำลังอัปเดต…';$('updGo').disabled=true;(reg.waiting||w).postMessage('skip')}}
+ function watch(){if(reg.waiting&&navigator.serviceWorker.controller){offer(reg.waiting);return true}
+  if(reg.installing){const w=reg.installing;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})}return false}
+ navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{reg=r;watch();r.addEventListener('updatefound',watch);
+  const chk=()=>r.update().catch(()=>{});setInterval(chk,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})}).catch(()=>{});
+ $('chkUpd').onclick=async()=>{const us=$('updS');if(!reg){us.textContent='ยังเปิดระบบอัปเดตไม่ได้';return}us.textContent='กำลังตรวจหารุ่นใหม่…';
+  if(!navigator.onLine){us.textContent='ต้องต่อเน็ตก่อนจึงจะตรวจหารุ่นใหม่ได้';return}
+  try{await reg.update()}catch(e){us.textContent='ตรวจไม่ได้ ลองใหม่อีกครั้ง';return}
+  setTimeout(async()=>{if(reg.waiting||reg.installing){us.textContent='';watch()}else{const v=await newInfo();us.textContent=v&&v.version!==APP_VER?`พบ ${v.version} กำลังเตรียมไฟล์ ลองกดอีกครั้งใน 1 นาที`:`ใช้รุ่นล่าสุดแล้ว (${APP_VER})`}},1500)};
+} else { $('chkUpd').hidden=true }
+
+</script>
+</body>
+</html>

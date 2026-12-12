@@ -1,0 +1,373 @@
+"""PPP.Mass engine: one set of nesting sheets (CorelDRAW EPS) -> N sets packed on 1219 x 2420 sheets with the
+fewest boards. Parts are only moved and rotated (0/90/180/270), never mirrored or reshaped.
+Rules (coreldraw-mass-nesting skill): 1 sheet = 1 wood · 15 mm between parts and to the frame ·
+30 mm on the chamfer (R45) side · chamfer parts packed on as few sheets as possible."""
+import math, json, random, re, os
+import numpy as np
+import shapely
+from shapely.geometry import Polygon, LineString, Point, MultiLineString
+from shapely.strtree import STRtree
+import eps
+
+SW, SH = 1219.0, 2420.0
+GAP, CGAP = 15.0, 30.0            # normal / chamfer clearance
+HALF, CHALF = GAP / 2, CGAP - GAP / 2   # inflation per side: normal 7.5, chamfer 22.5 (so chamfer<->anything >= 30)
+INSET = GAP - HALF                # frame inset for inflated rects (normal margin 15, chamfer margin 30)
+WOODTXT = lambda w: 'กระดาษอัด 2.5' if w == 'กระดาษอัด2.5' else w
+
+# ------------------------------------------------------------------ parts
+def parts_of_sheet(sh, sheet_no):
+    """group the sheet's items into parts: an outer part outline + everything inside / on it"""
+    items = sh['items']
+    body = [i for i, it in enumerate(items) if it['kind'] == 'BODY' and it['closed']]
+    polys = {i: Polygon(items[i]['pts']).buffer(0) for i in body}
+    order = sorted(body, key=lambda i: -polys[i].area)
+    outer = []
+    for i in order:
+        rp = Point(items[i]['pts'][len(items[i]['pts']) // 3])
+        depth = sum(1 for j in outer if polys[j].contains(rp))
+        # level by containment among all body loops (parity)
+        lv = sum(1 for j in body if j != i and polys[j].area > polys[i].area and polys[j].contains(rp))
+        c = items[i].get('circle')
+        if lv == 0 and not (c and c[2] <= 1.6): outer.append(i)     # Ø≤3 holes on an edge belong to that part
+    parts = [dict(outline=i, members=[i]) for i in outer]
+    tree = STRtree([polys[i] for i in outer]) if outer else None
+    olines = [LineString(items[i]['pts']) for i in outer]
+    loose = []
+    for k, it in enumerate(items):
+        if k in outer: continue
+        p = it['pts']; rp = Point(p[len(p) // 2])
+        best = None
+        if tree is not None:
+            for j in tree.query(rp.buffer(1.0)):
+                pg = polys[outer[j]]
+                d = 0.0 if pg.contains(rp) else olines[j].distance(rp)
+                if d <= 1.0 and (best is None or (d, pg.area) < best[:2]): best = (d, pg.area, j)
+        if best is None: loose.append(k)
+        else: parts[best[2]]['members'].append(k)
+    out = []
+    for n, pt in enumerate(parts):
+        ol = items[pt['outline']]['pts']
+        pg = polys[pt['outline']]
+        ring = LineString(ol)
+        cham = []
+        for k in pt['members']:
+            it = items[k]
+            if it['kind'] == 'R45':
+                d = shapely.distance(shapely.points(it['pts']), ring)
+                if np.min(d) < 1.0: cham.append(it['pts'])               # chamfer line on the outer edge
+        out.append(dict(key=f'{sheet_no}:{n}', sheet=sheet_no, items=[items[k] for k in pt['members']],
+                        outline=ol, area=pg.area, cham=np.vstack(cham) if cham else None, cham_lines=cham,
+                        has_r45=any(items[k]['kind'] == 'R45' for k in pt['members'])))
+    return out, [items[k] for k in loose]
+
+def rot_pts(p, rot):
+    """rotate points about the origin by rot degrees (0/90/180/270)"""
+    x, y = p[:, 0], p[:, 1]
+    if rot == 0: return p.copy()
+    if rot == 90: return np.c_[-y, x]
+    if rot == 180: return np.c_[-x, -y]
+    return np.c_[y, -x]
+
+def footprint(part, rot):
+    """bbox of the rotated outline + per-side inflation (left, bottom, right, top)"""
+    o = rot_pts(part['outline'], rot); lo, hi = o.min(0), o.max(0)
+    inf = [HALF, HALF, HALF, HALF]
+    if part['cham'] is not None:
+        c = rot_pts(part['cham'], rot)
+        if np.any(c[:, 0] - lo[0] < GAP): inf[0] = CHALF
+        if np.any(c[:, 1] - lo[1] < GAP): inf[1] = CHALF
+        if np.any(hi[0] - c[:, 0] < GAP): inf[2] = CHALF
+        if np.any(hi[1] - c[:, 1] < GAP): inf[3] = CHALF
+    w = hi[0] - lo[0] + inf[0] + inf[2]; h = hi[1] - lo[1] + inf[1] + inf[3]
+    return dict(rot=rot, lo=lo, inf=inf, w=w, h=h)
+
+# ------------------------------------------------------------------ MaxRects multi-bin
+class Bin:
+    def __init__(self, W, H):
+        self.W, self.H = W, H; self.free = [(0.0, 0.0, W, H)]; self.used = []; self.area = 0.0; self.cham = False
+    def find(self, w, h, heur):
+        best = None
+        for (fx, fy, fw, fh) in self.free:
+            if w <= fw + 1e-9 and h <= fh + 1e-9:
+                if heur == 'bssf': s = (min(fw - w, fh - h), max(fw - w, fh - h))
+                elif heur == 'blsf': s = (max(fw - w, fh - h), min(fw - w, fh - h))
+                elif heur == 'baf': s = (fw * fh - w * h, min(fw - w, fh - h))
+                else: s = (fy + h, fx)                       # bottom-left
+                if best is None or s < best[0]: best = (s, fx, fy)
+        return best
+    def place(self, x, y, w, h):
+        nf = []
+        for (fx, fy, fw, fh) in self.free:
+            if x >= fx + fw - 1e-9 or x + w <= fx + 1e-9 or y >= fy + fh - 1e-9 or y + h <= fy + 1e-9:
+                nf.append((fx, fy, fw, fh)); continue
+            if x > fx + 1e-9: nf.append((fx, fy, x - fx, fh))
+            if x + w < fx + fw - 1e-9: nf.append((x + w, fy, fx + fw - x - w, fh))
+            if y > fy + 1e-9: nf.append((fx, fy, fw, y - fy))
+            if y + h < fy + fh - 1e-9: nf.append((fx, y + h, fw, fy + fh - y - h))
+        # prune contained rects
+        nf.sort(key=lambda r: -r[2] * r[3]); keep = []
+        for r in nf:
+            if r[2] < 1 or r[3] < 1: continue
+            if not any(r[0] >= k[0] - 1e-9 and r[1] >= k[1] - 1e-9 and r[0] + r[2] <= k[0] + k[2] + 1e-9 and r[1] + r[3] <= k[1] + k[3] + 1e-9 for k in keep):
+                keep.append(r)
+        self.free = keep
+
+def pack(insts, heur, W, H, rots=(0, 90, 180, 270)):
+    """insts: list of (part, copy). returns list of bins with used=[(inst, fp, x, y)] or None if a part never fits"""
+    bins = []
+    for inst in insts:
+        part = inst[0]
+        fps = part['_fp']
+        best = None
+        for bi, b in enumerate(bins):
+            for fp in fps:
+                f = b.find(fp['w'], fp['h'], heur)
+                if f is not None:
+                    s = (f[0], bi)
+                    if best is None or s < best[0]: best = (s, bi, fp, f[1], f[2])
+            if best is not None and heur != 'bl': break       # first bin that fits (keeps bins dense, chamfer first)
+        if best is None:
+            b = Bin(W, H); bins.append(b)
+            for fp in fps:
+                f = b.find(fp['w'], fp['h'], heur)
+                if f is not None and (best is None or f[0] < best[0][0]): best = ((f[0], len(bins) - 1), len(bins) - 1, fp, f[1], f[2])
+            if best is None: return None
+        _, bi, fp, x, y = best
+        b = bins[bi]; b.place(x, y, fp['w'], fp['h']); b.used.append((inst, fp, x, y)); b.area += part['area']
+        b.cham = b.cham or part['has_r45']
+    return bins
+
+def best_pack(parts, n, tries=40, seed=1):
+    """all copies of the parts (n sets) on the fewest sheets; chamfer parts first"""
+    W, H = SW - 2 * INSET, SH - 2 * INSET
+    for p in parts:
+        fps = [footprint(p, r) for r in (0, 90, 180, 270)]
+        p['_fp'] = [f for f in fps if f['w'] <= W + 1e-9 and f['h'] <= H + 1e-9]
+        if not p['_fp']:
+            raise ValueError(f'ชิ้นงานใหญ่เกินแผ่น 1219×2420 (รวมระยะขอบ): {p["key"]}')
+    insts = [(p, c) for c in range(n) for p in parts]
+    keys = [
+        lambda i: (not i[0]['has_r45'], -i[0]['area']),
+        lambda i: (not i[0]['has_r45'], -max(i[0]['_fp'][0]['w'], i[0]['_fp'][0]['h'])),
+        lambda i: (not i[0]['has_r45'], -(i[0]['_fp'][0]['w'] + i[0]['_fp'][0]['h'])),
+        lambda i: (not i[0]['has_r45'], -min(i[0]['_fp'][0]['w'], i[0]['_fp'][0]['h'])),
+    ]
+    rng = random.Random(seed); best = None
+    plans = [(k, h) for k in keys for h in ('bssf', 'baf', 'blsf', 'bl')]
+    for t in range(max(tries, len(plans))):
+        if t < len(plans):
+            k, h = plans[t]; order = sorted(insts, key=k)
+        else:
+            h = rng.choice(('bssf', 'baf', 'blsf')); k = rng.choice(keys)
+            order = sorted(insts, key=lambda i: (k(i)[0], k(i)[1] * (1 + rng.uniform(-0.25, 0.25))))
+        bins = pack(order, h, W, H)
+        if bins is None: continue
+        last = min(b.area for b in bins)
+        score = (len(bins), sum(1 for b in bins if b.cham), last)
+        if best is None or score < best[0]: best = (score, bins)
+    return best[1]
+
+# ------------------------------------------------------------------ job
+def open_job(data, fname):
+    S = eps.sheets(bytes(data))
+    base = re.sub(r'\.eps$', '', fname, flags=re.I).strip()
+    mats = {}
+    notes = []
+    for sh in S:
+        if sh.get('empty'):
+            notes.append(f'แผ่น {sh["index"]}: ไม่มีชิ้นงาน'); continue
+        if sh['nframes'] > 1:
+            notes.append(f'แผ่น {sh["index"]} เป็นแผ่นเศษหลายแผ่นต่อกัน — นำชิ้นงานมาจัดใหม่บนแผ่นเต็ม')
+        parts, loose = parts_of_sheet(sh, sh['index'])
+        if loose:
+            notes.append(f'แผ่น {sh["index"]}: มีเส้น {len(loose)} เส้นที่ไม่ได้อยู่ในชิ้นงานใด (ไม่นำไปจัด)')
+        w = sh['wood'] or f'สี {sh["body_rgb"]}'
+        m = mats.setdefault(w, dict(wood=w, thick=sh['thick'], sheets=[], parts=[], colors=set()))
+        m['sheets'].append(sh); m['parts'] += parts; m['colors'].add(sh['body_rgb'])
+    return dict(base=base, mats=mats, notes=notes)
+
+def maxrects_layout(parts, n, tries):
+    bins = best_pack(parts, n, tries)
+    out = []
+    for b in bins:
+        pl = []
+        for (inst, fp, x, y) in b.used:
+            dx = INSET + x + fp['inf'][0] - fp['lo'][0]; dy = INSET + y + fp['inf'][1] - fp['lo'][1]
+            pl.append((inst[0], fp['rot'], dx, dy))
+        out.append(dict(place=pl, area=b.area, cham=b.cham))
+    return out
+
+def raster_layouts(parts, n, combos, cell=5.0, window=None):
+    import raster
+    res = []
+    for ok, st in combos:
+        try:
+            bins = raster.nest(parts, n, cell, order_key=ORDERS[ok], strat=st, window=window)
+        except ValueError:
+            continue
+        res.append([dict(place=[(u[0][0], u[1], u[2], u[3]) for u in g.used], area=g.area, cham=g.cham) for g in bins])
+    return res
+
+def _dims(i): return np.ptp(i[0]['outline'], 0)
+ORDERS = {
+    'area': lambda i: -i[0]['area'],
+    'maxdim': lambda i: -max(_dims(i)),
+    'height': lambda i: -_dims(i)[1],
+    'cham-area': lambda i: (not i[0]['has_r45'], -i[0]['area']),
+    'cham-maxdim': lambda i: (not i[0]['has_r45'], -max(_dims(i))),
+}
+QUICK = [('area', 'left')]
+FULL = [(o, s) for o in ORDERS for s in ('bottom', 'left')]
+
+def best_layout(parts, n, full=True, budget=15.0):
+    import time
+    t0 = time.time()
+    cands = [maxrects_layout(parts, n, 40 if full else 12)]
+    if full:
+        for combo in FULL:                                   # stop trying more orders once the time budget is used
+            cands += raster_layouts(parts, n, [combo], 5.0)
+            if time.time() - t0 > budget: break
+    else:
+        cands += raster_layouts(parts, n, QUICK, 10.0, window=3)
+    def score(L): return (len(L), sum(1 for b in L if b['cham']), min(b['area'] for b in L))
+    return min(cands, key=score)
+
+def plan(job, n, full=True):
+    """pack every wood for n sets. Keeps the original layout (repeated n times) when it is not worse."""
+    out = []
+    for w, m in job['mats'].items():
+        orig = len(m['sheets'])
+        area = sum(p['area'] for p in m['parts'])
+        L = best_layout(m['parts'], n, full)
+        if len(L) >= orig * n:
+            sheets = [dict(kind='orig', src=sh, count=n, cham=any(p['has_r45'] for p in m['parts'] if p['sheet'] == sh['index']),
+                           area=sum(p['area'] for p in m['parts'] if p['sheet'] == sh['index'])) for sh in m['sheets']]
+            nsheets = orig * n
+        else:
+            sheets = merge_identical([dict(kind='new', place=b['place'], count=1, cham=b['cham'], area=b['area']) for b in L])
+            nsheets = len(L)
+        out.append(dict(wood=w, thick=m['thick'], sheets=sheets, nsheets=nsheets, orig=orig, n=n,
+                        util=area * n / (nsheets * SW * SH), nparts=len(m['parts']) * n,
+                        kept=sheets[0]['kind'] == 'orig'))
+    return out
+
+def merge_identical(sheets):
+    sig = {}; res = []
+    for s in sheets:
+        k = tuple(sorted((u[0]['key'], u[1], round(u[2], 2), round(u[3], 2)) for u in s['place']))
+        if k in sig: sig[k]['count'] += 1
+        else: sig[k] = s; res.append(s)
+    return res
+
+def table(job, nmax=6):
+    rows = []
+    for n in range(1, nmax + 1):
+        P = plan(job, n, full=False)
+        tot = sum(p['nsheets'] for p in P)
+        area = sum(sum(q['area'] for q in job['mats'][p['wood']]['parts']) * n for p in P)
+        rows.append(dict(n=n, per=[dict(wood=p['wood'], nsheets=p['nsheets'], util=round(100 * p['util'], 1)) for p in P],
+                         total=tot, util=round(100 * area / (tot * SW * SH), 1)))
+    best = max(rows, key=lambda r: (r['util'], -r['n']))
+    return rows, best['n']
+
+# ------------------------------------------------------------------ placement -> geometry
+def placed_items(u):
+    """items of one placed part in sheet coords (mm): rotate about the origin, then shift"""
+    part, rot, dx, dy = u
+    return [dict(it, pts=rot_pts(it['pts'], rot) + [dx, dy], raw=xform_raw(it['raw'], rot, dx, dy)) for it in part['items']]
+
+def xform_raw(raw, rot, dx, dy):
+    res = []
+    for q in raw:
+        if q[0] == 'z': res.append(q); continue
+        v = np.array(q[1:], float).reshape(-1, 2); v = rot_pts(v, rot) + [dx, dy]
+        res.append((q[0],) + tuple(v.ravel()))
+    return res
+
+def sheet_items(s):
+    if s['kind'] == 'orig': return [it for it in s['src']['items']]
+    return [it for u in s['place'] for it in placed_items(u)]
+
+# ------------------------------------------------------------------ labels + EPS writer
+FONT = None
+def font():
+    global FONT
+    if FONT is None:
+        FONT = json.load(open(os.path.join(os.path.dirname(__file__), 'font.json')))
+    return FONT
+
+def text_polys(txt, x, y, cap=60.0, stroke=5.0):
+    """single-line font -> filled outlines (Latin letters, digits, '.', 'X'). returns list of shapely polygons"""
+    F = font(); lines = []; cx = x
+    for ch in txt.upper():
+        if ch == ' ': cx += cap * 0.45; continue
+        if ch == '.':
+            lines.append(Point(cx + cap * 0.06, y + cap * 0.06).buffer(stroke * 0.7)); cx += cap * 0.3; continue
+        g = F.get(ch)
+        if g is None: cx += cap * 0.45; continue
+        for L in g['l']:
+            pts = [(cx + a * cap, y + b * cap) for a, b in L]
+            lines.append(LineString(pts).buffer(stroke / 2, quad_segs=6))
+        cx += (g['w'] + 0.22) * cap
+    if not lines: return []
+    u = shapely.union_all(lines)
+    return list(u.geoms) if u.geom_type == 'MultiPolygon' else [u]
+
+def latin(s):
+    return ''.join(ch for ch in s if ch.isascii() and (ch.isalnum() or ch in ' .-')).strip()
+
+def write_eps(job, P, n):
+    """all output sheets in one EPS (Corel can import it; PPP.CNC reads it directly)"""
+    PT = eps.PT
+    objs = []          # (rgb, fill, [raw paths in mm])
+    frames = []
+    X = 0.0; num = 0
+    name = latin(job['base'])
+    for p in P:
+        for s in p['sheets']:
+            num += 1
+            items = sheet_items(s)
+            if s['kind'] == 'orig':
+                # shift original sheet (its items are already frame-relative)
+                pass
+            for it in items:
+                col = tuple(int(it['rgb'][i:i + 2], 16) / 255 for i in (1, 3, 5)) if it['rgb'] else (0, 0, 0)
+                objs.append((col, False, [shift_raw(it['raw'], X, 0)]))
+            fw, fh = (s['src']['W'], s['src']['H']) if s['kind'] == 'orig' else (SW, SH)
+            fr = [('m', X, 0), ('l', X + fw, 0), ('l', X + fw, fh), ('l', X, fh), ('z',)]
+            objs.append(((0, 0, 0), False, [fr])); frames.append((X, num, s, p))
+            # label(s) under the frame
+            bit = '3MM' if (p['thick'] or 0) >= 8.5 else '2.5MM'
+            wood = latin(WOODTXT(p['wood']).replace('กระดาษอัด 2.5', 'PAPER 2.5')) or 'WOOD'
+            cnt = f' X{s["count"]}' if s['count'] > 1 else ''
+            lines = ([f'{num}.1 {name} {wood} R45{cnt}', f'{num}.2 {name} {wood} {bit}{cnt}'] if s['cham']
+                     else [f'{num}. {name} {wood} {bit}{cnt}'])
+            for li, t in enumerate(lines):
+                for pg in text_polys(' '.join(t.split()), X, -120.0 - li * 100.0):
+                    rings = [pg.exterior] + list(pg.interiors)
+                    objs.append(((0, 0, 0), True, [[('m',) + tuple(r.coords[0])] + [('l',) + tuple(c) for c in r.coords[1:]] + [('z',)] for r in rings]))
+            X += fw + 400.0
+    W = X; lines = []
+    lines.append('%!PS-Adobe-3.0 EPSF-3.0')
+    lines.append('%%Creator: PPP.Mass (พิพัฒนพงศ์การช่าง)'.encode('ascii', 'replace').decode())
+    lines.append(f'%%BoundingBox: -10 {int(-400 / PT)} {int(W / PT) + 10} {int(SH / PT) + 10}')
+    lines.append('%%EndComments\n%%BeginProlog')
+    lines.append('/@rax {newpath} bind def /m {moveto} bind def /l {lineto} bind def /c {curveto} bind def')
+    lines.append('/@c {closepath} bind def /S {stroke} bind def /f {fill} bind def')
+    lines.append('%%EndProlog\n%%Page: 1 1\n%%BeginPageSetup\n0.8 setlinewidth 1 setlinejoin 1 setlinecap\n%%EndPageSetup')
+    def f6(v): return f'{v / PT:.4f}'
+    for col, fill, paths in objs:
+        lines.append('@rax'); lines.append(f'{col[0]:.4f} {col[1]:.4f} {col[2]:.4f} setrgbcolor')
+        for raw in paths:
+            for q in raw:
+                if q[0] == 'm': lines.append(f'{f6(q[1])} {f6(q[2])} m')
+                elif q[0] == 'l': lines.append(f'{f6(q[1])} {f6(q[2])} l')
+                elif q[0] == 'c': lines.append(' '.join(f6(v) for v in q[1:]) + ' c')
+                else: lines.append('@c')
+        lines.append('f' if fill else 'S')
+    lines.append('showpage\n%%PageTrailer\n%%Trailer\n%%EOF\n')
+    return '\n'.join(lines).encode('ascii'), frames
+
+def shift_raw(raw, dx, dy):
+    return [q if q[0] == 'z' else (q[0],) + tuple(v + (dx if i % 2 == 0 else dy) for i, v in enumerate(q[1:])) for q in raw]
