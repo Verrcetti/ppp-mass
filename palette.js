@@ -39,8 +39,8 @@ function build(){if(document.getElementById('palDlg'))return;const st=document.c
   groups.map(g=>`<h4>${esc(g)}</h4><div class="pgrid">`+PAL.map((c,i)=>c.g!==g?'':`<div class="psw" role="button" tabindex="0" data-i="${i}"><i style="background:${c.h}"></i><div class="tx"><b>${esc(c.n)}</b><small>${esc(c.d)}</small><code>${c.h}</code></div></div>`).join('')+`</div>`).join('')+
   `<h4>ใช้ใน CorelDRAW (ตั้งครั้งเดียวต่อเครื่อง)</h4><ol>
    <li>กด <b>ดาวน์โหลดจานสีเข้า CorelDRAW</b> ด้านล่าง จะได้ไฟล์ <code>PPP-standard-colors.xml</code></li>
-   <li>ใน CorelDRAW เปิด <b>Window › Dockers (หรือ Inspectors) › Palettes</b></li>
-   <li>ในแผง Palettes กดไอคอน <b>Open palette</b> (รูปโฟลเดอร์) แล้วเลือกไฟล์ที่ดาวน์โหลดมา · จานสี "PPP มาตรฐานสี" จะขึ้นข้างจอ</li>
+   <li>ใน CorelDRAW ไปที่เมนู <b>Window › Color Palettes › Open Palette...</b> แล้วเลือกไฟล์ที่ดาวน์โหลดมา (อยู่ในโฟลเดอร์ Downloads) · จานสี "PPP มาตรฐานสี" จะขึ้นข้างจอ</li>
+   <li>ถ้าเมนูไม่ตรง (Corel รุ่นอื่น): เปิด <b>Window › Dockers › Palettes</b> แล้วกดไอคอน <b>Open palette</b> ในแผงนั้น</li>
    <li>ใช้งาน: เลือกเส้น แล้ว <b>คลิกขวา</b> ที่ช่องสี = เปลี่ยนสีเส้น · ชี้เมาส์ค้างที่ช่องสีจะขึ้นชื่อหน้าที่</li></ol>
   <div class="warn">⚠ คลิกซ้าย = เติมสีพื้นในชิ้น (ไม่ใช่สีเส้น) · ใช้แต่สีในจานนี้ อย่าผสมสีเอง · แดงชิ้นงาน MDF9 กับแดง R45 เป็นสีเดียวกัน แยกกันด้วยเส้นปิด (ชิ้นงาน) กับเส้นเปิดทับขอบ (R45) · ถ้าชิ้นเป็น MDF9 ให้ใช้ดำเป็น R45</div>
   <div class="pact"><button class="btn pri" id="palDl">ดาวน์โหลดจานสีเข้า CorelDRAW</button><button class="btn" id="palX">ปิด</button></div></div>`;
