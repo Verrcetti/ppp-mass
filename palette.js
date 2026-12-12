@@ -30,15 +30,15 @@ const css=`#palDlg{position:fixed;inset:0;z-index:70;background:rgba(16,18,20,.6
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function xml(){const t=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(6)).join(',');
  const one=[];PAL.forEach(c=>{const o=one.find(x=>x.h===c.h);if(o)o.n+=' / '+c.n.split(' ')[0];else one.push({h:c.h,n:c.n})}); // one swatch per colour (red = MDF9 / R45)
- return `<?xml version="1.0" encoding="utf-8"?>\n<palette guid="{6c1b8f8e-5d2a-4c1e-9a77-50505050a001}" name="PPP มาตรฐานสี">\n <colors>\n  <page>\n`+
+ return `<?xml version="1.0"?>\n<palette name="PPP มาตรฐานสี" guid="6c1b8f8e-5d2a-4c1e-9a77-50505050a002">\n <colors>\n  <page>\n`+
   one.map(c=>`   <color cs="RGB" tints="${t(c.h)}" name="${esc(c.n.slice(0,29))}"/>`).join('\n')+`\n  </page>\n </colors>\n</palette>\n`}
-function download(){const b=new Blob([xml()],{type:'application/xml'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='PPP-standard-colors.xml';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function download(){const b=new Blob([xml()],{type:'application/xml'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='PPP-standard-colors-v2.xml';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function build(){if(document.getElementById('palDlg'))return;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
  const groups=[...new Set(PAL.map(c=>c.g))];const d=document.createElement('div');d.id='palDlg';d.hidden=true;d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
  d.innerHTML=`<div class="pbox"><h3>จานสีมาตรฐานของบริษัท</h3><p>สีเส้นที่ PPP.CNC และ PPP.Mass อ่านได้ตรง · คลิกช่องสีเพื่อคัดลอกรหัสสี</p>`+
   groups.map(g=>`<h4>${esc(g)}</h4><div class="pgrid">`+PAL.map((c,i)=>c.g!==g?'':`<div class="psw" role="button" tabindex="0" data-i="${i}"><i style="background:${c.h}"></i><div class="tx"><b>${esc(c.n)}</b><small>${esc(c.d)}</small><code>${c.h}</code></div></div>`).join('')+`</div>`).join('')+
   `<h4>ใช้ใน CorelDRAW (ตั้งครั้งเดียวต่อเครื่อง)</h4><ol>
-   <li>กด <b>ดาวน์โหลดจานสีเข้า CorelDRAW</b> ด้านล่าง จะได้ไฟล์ <code>PPP-standard-colors.xml</code></li>
+   <li>กด <b>ดาวน์โหลดจานสีเข้า CorelDRAW</b> ด้านล่าง จะได้ไฟล์ <code>PPP-standard-colors-v2.xml</code></li>
    <li>ใน CorelDRAW ไปที่เมนู <b>Window › Color Palettes › Open Palette...</b> แล้วเลือกไฟล์ที่ดาวน์โหลดมา (อยู่ในโฟลเดอร์ Downloads) · จานสี "PPP มาตรฐานสี" จะขึ้นข้างจอ</li>
    <li>ถ้าเมนูไม่ตรง (Corel รุ่นอื่น): เปิด <b>Window › Dockers › Palettes</b> แล้วกดไอคอน <b>Open palette</b> ในแผงนั้น</li>
    <li>ใช้งาน: เลือกเส้น แล้ว <b>คลิกขวา</b> ที่ช่องสี = เปลี่ยนสีเส้น · ชี้เมาส์ค้างที่ช่องสีจะขึ้นชื่อหน้าที่</li></ol>
