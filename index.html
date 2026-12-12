@@ -120,6 +120,11 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 #dlBtn{position:relative}.dln{position:absolute;right:4px;top:4px;min-width:16px;height:16px;border-radius:8px;background:#ff8c00;color:#1b1205;font-size:11px;font-weight:600;line-height:16px;padding:0 4px}
 #dlPanel{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(var(--bh) + env(safe-area-inset-top) + 6px);z-index:46;width:min(420px,calc(100% - 24px));max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:10px 14px}
 .dlh{display:flex;align-items:center;justify-content:space-between}#dlList{list-style:none;margin:4px 0;padding:0}#dlList li{padding:6px 0;border-bottom:1px solid var(--line)}#dlList small{display:block;color:var(--mute)}.ofb{min-height:36px;margin-top:6px;text-decoration:none;font-size:13px;color:inherit;display:inline-flex}.dln2{font-size:13px;color:var(--mute);margin:8px 0 4px}
+#hoDlg{position:fixed;inset:0;z-index:60;background:rgba(16,18,20,.6);display:grid;place-items:center;padding:16px}
+.hobox{background:var(--panel);color:var(--ink);border:1px solid var(--acc);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:18px 20px;font-size:14px}
+.hobox h3{margin:0 0 8px;font-size:18px}.hobox ol{padding-left:20px;margin:8px 0}.hobox li{margin:8px 0}.hobox a{color:inherit;font-weight:600}
+.hocp{display:inline-flex;align-items:center;gap:8px;margin:6px 0}.hocp code{background:light-dark(#f1efe9,#22262b);padding:6px 10px;border-radius:8px;font-size:14px}.hocp .btn{min-height:36px}
+.hochk{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px}.hochk input{width:18px;height:18px;accent-color:var(--acc)}
 #msg{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--bh) + env(safe-area-inset-top) + 12px);z-index:45;background:var(--panel);border:1px solid var(--bad);color:var(--ink);border-radius:12px;padding:10px 14px;width:min(560px,calc(100% - 24px));box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px}
 #msg button{float:right;border:0;background:transparent;cursor:pointer;font-size:18px;line-height:1;margin-left:8px}
 
@@ -134,7 +139,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="5" width="20" height="22" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.4" opacity=".55"/><g fill="none" stroke="#ff8c00" stroke-width="1.8"><rect x="9" y="8" width="6" height="6" rx="1"/><rect x="17" y="8" width="6" height="6" rx="1"/><rect x="9" y="17" width="6" height="6" rx="1"/><rect x="17" y="17" width="6" height="6" rx="1"/></g></svg>
- <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 1.3</span></h1>
+ <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 1.4</span></h1>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
 </header>
@@ -176,7 +181,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
    <li>เลือกจำนวนชุด กดจัดเรียง ตรวจภาพ แล้วบันทึก EPS หรือส่งต่อ PPP.CNC</li>
   </ol>
  </div>
- <div class="updrow"><button id="chkUpd">ตรวจหาอัปเดต</button><span id="updS"></span></div>
+ <div class="updrow"><button id="chkUpd">ตรวจหาอัปเดต</button><button id="hoSet">ตั้งค่าส่งต่อเป็นแอพพลิเคชั่น</button><span id="updS"></span></div>
  <p class="tip"><span><span class="th">ติดตั้งเป็นแอพพลิเคชั่น ใช้ได้แม้ไม่มีเน็ต</span>
   <span>iPhone: Safari › ปุ่มแชร์ › เพิ่มไปยังหน้าจอโฮม</span>
   <span>Android: Chrome › ⋮ › เพิ่มลงในหน้าจอหลัก</span>
@@ -206,9 +211,23 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <div id="upd" hidden role="status"><span id="updT">มีรุ่นใหม่</span><button id="updGo">อัปเดตเลย</button></div>
 <div id="dlPanel" hidden><div class="dlh"><b>ไฟล์ที่บันทึกในรอบนี้</b><button class="ib" id="dlX" aria-label="ปิด">×</button></div><ul id="dlList"></ul>
  <p class="dln2"><b>ปุ่ม 📂 เปิดโฟลเดอร์</b> (เฉพาะคอม Windows): เปิดโฟลเดอร์ดาวน์โหลดแล้วเลือกไฟล์นั้นให้ · ต้องติดตั้งตัวช่วยครั้งแรกครั้งเดียว: <a href="tools/PPP-open-folder-setup.cmd" download>ดาวน์โหลดตัวติดตั้ง</a> แล้วดับเบิลคลิก (ถ้า Windows เตือน กด "ข้อมูลเพิ่มเติม" › "เรียกใช้ต่อไป") · ครั้งแรกที่กดปุ่ม เบราว์เซอร์จะถามว่าเปิด pppfolder ไหม ให้ติ๊ก "อนุญาตเสมอ"<br>ไฟล์ที่ใช้ <b>บันทึกเป็น…</b> อยู่ในโฟลเดอร์ที่เลือกเองตอนบันทึก · หรือกด <b>Ctrl + J</b> ในเบราว์เซอร์แล้วกดรูปโฟลเดอร์ข้างชื่อไฟล์</p></div>
+<div id="hoDlg" hidden role="dialog" aria-modal="true" aria-labelledby="hoT"><div class="hobox">
+ <h3 id="hoT">ให้ PPP.CNC เปิดเป็นแอพพลิเคชั่น</h3>
+ <p>ตั้งค่าครั้งเดียวต่อเครื่อง แล้วปุ่ม "ส่งต่อ PPP.CNC" จะเปิดไฟล์ในหน้าต่างแอพพลิเคชั่น PPP.CNC แทนแท็บเบราว์เซอร์ (ถ้าเปิดอยู่แล้วจะใช้หน้าต่างเดิม)</p>
+ <ol>
+  <li><b>ติดตั้ง PPP.CNC</b> (ถ้ายังไม่ได้ติดตั้ง): <a href="../ppp-cnc/" target="_blank" rel="noopener">เปิดหน้า PPP.CNC</a> แล้วกดไอคอนติดตั้งในช่องที่อยู่</li>
+  <li><b>เปิด "ลิงก์ที่รองรับ"</b>: พิมพ์ที่อยู่นี้ในช่องที่อยู่ของเบราว์เซอร์<br>
+   <span class="hocp"><code id="hoAddr">chrome://app-settings</code><button class="btn" id="hoCopy">คัดลอก</button></span><br>
+   เลือก <b>PPP.CNC</b> แล้วเปิดสวิตช์ <b>"เปิดลิงก์ที่รองรับ"</b> (Open supported links)</li>
+  <li>กลับมาที่นี่ แล้วกด <b>ตั้งค่าแล้ว — ส่งต่อเลย</b> · ครั้งแรกเบราว์เซอร์อาจถามว่าจะเปิดในแอพพลิเคชั่นไหม ให้เลือก PPP.CNC และติ๊ก "จำไว้"</li>
+ </ol>
+ <p class="hint">เบราว์เซอร์ไม่อนุญาตให้หน้าเว็บเปิดสวิตช์นี้ให้เอง จึงต้องเปิดเองหนึ่งครั้ง · ถ้าไม่ตั้งค่า ไฟล์ก็ยังส่งต่อได้ แค่เปิดเป็นแท็บเบราว์เซอร์</p>
+ <label class="hochk"><input type="checkbox" id="hoNo" checked> ไม่ต้องแสดงหน้านี้อีก</label>
+ <div class="all"><button class="btn pri" id="hoGo">ตั้งค่าแล้ว — ส่งต่อเลย</button><button class="btn" id="hoTab">ส่งต่อแบบแท็บเบราว์เซอร์</button><button class="btn" id="hoX">ยกเลิก</button></div>
+</div></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 1.3';
+const APP_VER='V 1.4';
 const $=id=>document.getElementById(id);
 const WCOL={MDF6:'#57d669',MDF9:'#ff2b2b',PLY9:'#ff8c00',PLY5:'#ff00ff',MDF4:'#0a7db5','กระดาษอัด2.5':'#663333'};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -273,10 +292,23 @@ async function saveEps(as){try{const buf=await getEps();const name=epsName();
   if(as){const last=await idbGet('lastFile');const h=await showSaveFilePicker(Object.assign({suggestedName:name,types:[{description:'EPS',accept:{'application/postscript':['.eps']}}]},last?{startIn:last}:{startIn:'downloads'}));
    const w=await h.createWritable();await w.write(buf);await w.close();idbSet('lastFile',h);logSave(h.name,'ที่ที่เลือกเอง (บันทึกเป็น…)')}
   else{download(new Blob([buf],{type:'application/postscript'}),name);logSave(name,'โฟลเดอร์ดาวน์โหลด (Downloads)')}}catch(e){if(e.name!=='AbortError')showMsg('บันทึกไม่ได้: '+e.message)}}
-async function toCnc(){try{const buf=await getEps();
+const IS_PC=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!matchMedia('(pointer:coarse)').matches;
+const IS_EDGE=/Edg\//.test(navigator.userAgent);
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+async function stageHandoff(){const buf=await getEps();
   const db=await new Promise((res,rej)=>{const q=indexedDB.open('ppp-handoff',1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
-  await new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put({name:epsName(),buf,t:Date.now()},'eps');t.oncomplete=res;t.onerror=()=>rej(t.error)});
-  const w=window.open('../ppp-cnc/?from=mass','_blank');if(!w)location.href='../ppp-cnc/?from=mass'}catch(e){showMsg('ส่งต่อไม่ได้: '+e.message)}}
+  await new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put({name:epsName(),buf,t:Date.now()},'eps');t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+function openCnc(){const a=document.createElement('a');a.href=new URL('../ppp-cnc/?from=mass',location.href).href;a.target='_blank';a.rel='opener';document.body.appendChild(a);a.click();a.remove()}
+async function toCnc(){try{await stageHandoff();
+  if(IS_PC&&lsGet('ppp-handoff-setup')!=='done'){$('hoAddr').textContent=IS_EDGE?'edge://apps':'chrome://app-settings';$('hoDlg').hidden=false;$('hoGo').focus();return}
+  openCnc()}catch(e){showMsg('ส่งต่อไม่ได้: '+e.message)}}
+function hoClose(){if($('hoNo').checked)lsSet('ppp-handoff-setup','done');$('hoDlg').hidden=true}
+$('hoGo').onclick=()=>{hoClose();if($('hoGo').textContent==='ตั้งค่าแล้ว'){$('hoGo').textContent='ตั้งค่าแล้ว — ส่งต่อเลย';$('hoTab').hidden=false;return}openCnc()};$('hoTab').onclick=()=>{hoClose();openCnc()};$('hoX').onclick=()=>{$('hoDlg').hidden=true};
+$('hoCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('hoAddr').textContent);$('hoCopy').textContent='คัดลอกแล้ว'}catch(e){$('hoCopy').textContent='คัดลอกไม่ได้'}setTimeout(()=>$('hoCopy').textContent='คัดลอก',2000)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hoDlg').hidden)$('hoDlg').hidden=true});
+$('hoSet').onclick=()=>{$('hoAddr').textContent=IS_EDGE?'edge://apps':'chrome://app-settings';$('hoGo').textContent='ตั้งค่าแล้ว';$('hoTab').hidden=true;$('hoDlg').hidden=false};
+if(!IS_PC)$('hoSet').hidden=true;
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 
 /* ---------- preview canvas ---------- */

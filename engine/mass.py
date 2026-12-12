@@ -56,8 +56,15 @@ def parts_of_sheet(sh, sheet_no):
             if it['kind'] == 'R45':
                 d = shapely.distance(shapely.points(it['pts']), ring)
                 if np.min(d) < 1.0: cham.append(it['pts'])               # chamfer line on the outer edge
+        # net wood of the part (outer minus holes, plus parts sitting in its holes) for the "wood used" figures
+        loops = sorted([polys[k] for k in pt['members'] if k in polys], key=lambda q: -q.area)
+        net = loops[0]
+        for q in loops[1:]:
+            if q.area >= 1.0:
+                try: net = shapely.symmetric_difference(net, q, grid_size=0.001)
+                except Exception: net = net.difference(q) if net.contains(q) else net
         out.append(dict(key=f'{sheet_no}:{n}', sheet=sheet_no, items=[items[k] for k in pt['members']],
-                        outline=ol, area=pg.area, cham=np.vstack(cham) if cham else None, cham_lines=cham,
+                        outline=ol, area=net.area, aout=pg.area, cham=np.vstack(cham) if cham else None, cham_lines=cham,
                         has_r45=any(items[k]['kind'] == 'R45' for k in pt['members'])))
     return out, [items[k] for k in loose]
 
@@ -148,7 +155,7 @@ def best_pack(parts, n, tries=40, seed=1):
             raise ValueError(f'ชิ้นงานใหญ่เกินแผ่น 1219×2420 (รวมระยะขอบ): {p["key"]}')
     insts = [(p, c) for c in range(n) for p in parts]
     keys = [
-        lambda i: (not i[0]['has_r45'], -i[0]['area']),
+        lambda i: (not i[0]['has_r45'], -i[0]['aout']),
         lambda i: (not i[0]['has_r45'], -max(i[0]['_fp'][0]['w'], i[0]['_fp'][0]['h'])),
         lambda i: (not i[0]['has_r45'], -(i[0]['_fp'][0]['w'] + i[0]['_fp'][0]['h'])),
         lambda i: (not i[0]['has_r45'], -min(i[0]['_fp'][0]['w'], i[0]['_fp'][0]['h'])),
@@ -218,10 +225,10 @@ def raster_layouts(parts, n, combos, cell=5.0, window=None):
 
 def _dims(i): return np.ptp(i[0]['outline'], 0)
 ORDERS = {
-    'area': lambda i: -i[0]['area'],
+    'area': lambda i: -i[0]['aout'],
     'maxdim': lambda i: -max(_dims(i)),
     'height': lambda i: -_dims(i)[1],
-    'cham-area': lambda i: (not i[0]['has_r45'], -i[0]['area']),
+    'cham-area': lambda i: (not i[0]['has_r45'], -i[0]['aout']),
     'cham-maxdim': lambda i: (not i[0]['has_r45'], -max(_dims(i))),
 }
 QUICK = [('area', 'left')]

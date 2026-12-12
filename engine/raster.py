@@ -106,7 +106,7 @@ def nest(parts, n, cell=5.0, order_key=None, strat='bottom', window=None):
         prep(parts, cell)
         for p in parts: p['_cell'] = cell
     insts = [(p, c) for c in range(n) for p in parts]
-    insts.sort(key=order_key or (lambda i: (not i[0]['has_r45'], -i[0]['area'])))
+    insts.sort(key=order_key or (lambda i: (not i[0]['has_r45'], -i[0]['aout'])))
     bins = []
     for inst in insts:
         p = inst[0]; target = None
