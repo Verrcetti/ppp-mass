@@ -153,12 +153,12 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
   </svg>
   <div class="co">พิพัฒนพงศ์การช่าง</div>
   <h2>แอพพลิเคชั่นจัดเรียงชิ้นงานจาก 1 ชุดเป็นหลายชุด ให้ประหยัดไม้ที่สุด</h2>
-  <p>ลากไฟล์ EPS ของงาน 1 ชุด (ทุกแผ่น) เข้ามา แอพพลิเคชั่นจะคำนวณว่าทำกี่ชุดคุ้มไม้ที่สุด แล้วจัดชิ้นงานลงแผ่น 1219 × 2420 ตามกติกาของร้าน ได้ไฟล์ EPS พร้อมส่งต่อ PPP.CNC ทำไฟล์ตัด</p>
+  <p>ลากไฟล์ EPS ของงาน 1 ชุด (ทุกแผ่น) เข้ามา แอพพลิเคชั่นจะคำนวณว่าทำกี่ชุดคุ้มไม้ที่สุด แล้วจัดชิ้นงานลงแผ่น 1219 × 2420 ตามมาตรฐานของร้าน ได้ไฟล์ EPS พร้อมส่งต่อ PPP.CNC ทำไฟล์ตัด</p>
   <button class="big" id="openBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h6l2 2h10v10H3z"/></svg>เลือกไฟล์ EPS</button>
   <div id="eng"><span class="dot"></span><span id="engT">เครื่องคำนวณยังไม่ได้โหลด</span></div>
  </div>
  <div class="sec">
-  <h3>กติกาการจัด</h3>
+  <h3>มาตรฐานการจัด</h3>
   <div class="legend">
    <div class="lg"><i style="background:#57d669"></i><div><b>1 แผ่น = 1 ชนิดไม้</b><span>แยกแผ่นตามสีชิ้นงาน (เขียว MDF6 · แดง MDF9 · ส้ม PLY9 · ชมพูบานเย็น PLY5 · ฟ้า MDF4 · น้ำตาลแดง กระดาษอัด 2.5)</span></div></div>
    <div class="lg"><i style="background:#1971c2"></i><div><b>ระยะห่าง 15 มม.</b><span>ระหว่างชิ้นงาน และจากขอบแผ่น</span></div></div>
@@ -257,7 +257,7 @@ $('goBtn').onclick=async()=>{const n=Math.max(1,Math.min(30,parseInt($('nIn').va
  try{const r=await call({t:'make',n});busy();if(r.error&&!r.sheets){showMsg('จัดเรียงไม่ได้: '+r.error);return}RES=r;CURS=0;ALL=true;$('allS').classList.add('on');renderResult();drawSheet()}catch(e){busy();showMsg('จัดเรียงไม่ได้: '+e.message)}};
 function renderResult(){const el=$('result');if(!RES){el.innerHTML='';P=null;draw();return}
  const r=RES;let h=`<div class="sheet"><h4>ผลจัด ${r.n} ชุด · ใช้ไม้ ${r.total} แผ่น</h4>
- <div class="file" style="border:0;padding-top:0"><div class="row"><span class="st ${r.ok?'ok':'bad'}">${r.ok?'✓':'✗'}</span><span class="nm">${r.ok?'ตรวจผ่าน: ครบทุกชิ้น ระยะห่างตามกติกา':'ไม่ผ่านการตรวจ — บันทึกไม่ได้'}</span></div>
+ <div class="file" style="border:0;padding-top:0"><div class="row"><span class="st ${r.ok?'ok':'bad'}">${r.ok?'✓':'✗'}</span><span class="nm">${r.ok?'ตรวจผ่าน: ครบทุกชิ้น ระยะห่างตามมาตรฐาน':'ไม่ผ่านการตรวจ — บันทึกไม่ได้'}</span></div>
  ${r.errors.length?`<ul class="err">${r.errors.slice(0,8).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}</div>
  <table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>เดิม×${r.n}</th><th>ใช้ไม้</th><th></th></tr>${r.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td><b>${m.nsheets}</b></td><td>${m.orig*r.n}</td><td>${m.util}%</td><td>${m.kept?'ใช้ผังเดิม':(m.orig*r.n-m.nsheets>0?`ประหยัด ${m.orig*r.n-m.nsheets} แผ่น`:'')}</td></tr>`).join('')}</table>
  ${r.notes.length?`<div class="note">${r.notes.map(esc).join('<br>')}</div>`:''}
