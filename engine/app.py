@@ -31,8 +31,15 @@ def table_row(n):
 def _pv(items, W, H):
     out = []
     for it in items:
-        p = it['pts']
-        if len(p) > 300: p = p[::int(math.ceil(len(p) / 300))]
+        p = np.asarray(it['pts'])
+        if len(p) > 300:                        # thin for the screen but keep both ends (striding dropped the last stretch)
+            from shapely.geometry import LineString
+            tol = 0.1
+            while True:
+                q = np.asarray(LineString(p).simplify(tol, preserve_topology=False).coords)
+                if len(q) <= 300 or tol > 2: break
+                tol *= 2
+            p = q
         out.append(dict(c=it['rgb'] or '#000000', p=np.round(p, 1).ravel().tolist()))
     return dict(W=W, H=H, d=out)
 
