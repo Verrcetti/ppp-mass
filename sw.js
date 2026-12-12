@@ -1,5 +1,5 @@
 // PPP.Mass offline cache. Bump VER on every release (matches APP_VER in index.html and version.json).
-const VER='ppp-mass-v1.1';
+const VER='ppp-mass-v1.2';
 const FILES=["./", "./index.html", "./worker.js", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./engine/eps.py", "./engine/mass.py", "./engine/raster.py", "./engine/check_mass.py", "./engine/app.py", "./engine/font.json", "./pyodide/numpy-2.0.2-cp312-cp312-pyodide_2024_0_wasm32.whl", "./pyodide/pyodide-lock.json", "./pyodide/pyodide.asm.js", "./pyodide/pyodide.asm.wasm", "./pyodide/pyodide.js", "./pyodide/python_stdlib.zip", "./pyodide/shapely-2.0.6-cp312-cp312-pyodide_2024_0_wasm32.whl", "./fonts/ibm-plex-sans-thai-latin-400-normal.woff2", "./fonts/ibm-plex-sans-thai-latin-500-normal.woff2", "./fonts/ibm-plex-sans-thai-latin-600-normal.woff2", "./fonts/ibm-plex-sans-thai-thai-400-normal.woff2", "./fonts/ibm-plex-sans-thai-thai-500-normal.woff2", "./fonts/ibm-plex-sans-thai-thai-600-normal.woff2"];
 // New versions wait until the user taps "อัปเดตเลย" (message 'skip').
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'})))))});

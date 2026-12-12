@@ -134,7 +134,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="5" width="20" height="22" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.4" opacity=".55"/><g fill="none" stroke="#ff8c00" stroke-width="1.8"><rect x="9" y="8" width="6" height="6" rx="1"/><rect x="17" y="8" width="6" height="6" rx="1"/><rect x="9" y="17" width="6" height="6" rx="1"/><rect x="17" y="17" width="6" height="6" rx="1"/></g></svg>
- <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 1.1</span></h1>
+ <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 1.2</span></h1>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
 </header>
@@ -186,7 +186,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 
 <section class="screen" id="job">
  <div id="view"><canvas id="cv"></canvas>
-  <div id="vtools"><button class="chip" id="fit">ดูทั้งแผ่น</button><button class="chip" id="prevS">‹ แผ่นก่อน</button><button class="chip" id="nextS">แผ่นถัดไป ›</button></div>
+  <div id="vtools"><button class="chip" id="allS">ดูทุกแผ่น</button><button class="chip" id="fit">พอดีจอ</button><button class="chip" id="prevS">‹ แผ่นก่อน</button><button class="chip" id="nextS">แผ่นถัดไป ›</button></div>
   <div id="xy"></div>
   <div id="vfile"></div>
  </div>
@@ -208,7 +208,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <p class="dln2"><b>เปิดโฟลเดอร์ที่เก็บไฟล์:</b> แอพพลิเคชั่นบนเว็บเปิดหน้าต่างโฟลเดอร์ของ Windows เองไม่ได้ ให้กด <b>Ctrl + J</b> หรือกดไอคอนดาวน์โหลดของ Chrome / Edge แล้วกดรูปโฟลเดอร์ข้างชื่อไฟล์ · ถ้าอยากให้ไฟล์ไปอยู่โฟลเดอร์งานเลย ใช้ปุ่ม <b>บันทึกเป็น…</b></p></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 1.1';
+const APP_VER='V 1.2';
 const $=id=>document.getElementById(id);
 const WCOL={MDF6:'#57d669',MDF9:'#ff2b2b',PLY9:'#ff8c00',PLY5:'#ff00ff',MDF4:'#0a7db5','กระดาษอัด2.5':'#663333'};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -254,7 +254,7 @@ function renderTable(){if(!JOB)return;const R=JOB.rows;
 $('nIn').oninput=renderTable;
 $('goBtn').onclick=async()=>{const n=Math.max(1,Math.min(30,parseInt($('nIn').value)||1));$('nIn').value=n;
  busy(`กำลังจัดเรียง ${n} ชุด`,'ลองจัดหลายแบบแล้วเลือกแบบที่ใช้แผ่นน้อยที่สุด จากนั้นอ่านไฟล์กลับมาตรวจระยะทุกชิ้น (อาจใช้เวลาครึ่งนาทีถึงนาที)');
- try{const r=await call({t:'make',n});busy();if(r.error&&!r.sheets){showMsg('จัดเรียงไม่ได้: '+r.error);return}RES=r;CURS=0;renderResult();drawSheet()}catch(e){busy();showMsg('จัดเรียงไม่ได้: '+e.message)}};
+ try{const r=await call({t:'make',n});busy();if(r.error&&!r.sheets){showMsg('จัดเรียงไม่ได้: '+r.error);return}RES=r;CURS=0;ALL=true;$('allS').classList.add('on');renderResult();drawSheet()}catch(e){busy();showMsg('จัดเรียงไม่ได้: '+e.message)}};
 function renderResult(){const el=$('result');if(!RES){el.innerHTML='';P=null;draw();return}
  const r=RES;let h=`<div class="sheet"><h4>ผลจัด ${r.n} ชุด · ใช้ไม้ ${r.total} แผ่น</h4>
  <div class="file" style="border:0;padding-top:0"><div class="row"><span class="st ${r.ok?'ok':'bad'}">${r.ok?'✓':'✗'}</span><span class="nm">${r.ok?'ตรวจผ่าน: ครบทุกชิ้น ระยะห่างตามกติกา':'ไม่ผ่านการตรวจ — บันทึกไม่ได้'}</span></div>
@@ -265,7 +265,7 @@ function renderResult(){const el=$('result');if(!RES){el.innerHTML='';P=null;dra
  <div class="all"><button class="btn pri" id="saveEps"${r.ok?'':' disabled'}>บันทึก EPS</button>${window.showSaveFilePicker?`<button class="btn" id="saveAsEps"${r.ok?'':' disabled'}>บันทึกเป็น…</button>`:''}<button class="btn" id="toCnc"${r.ok?'':' disabled'}>ส่งต่อ PPP.CNC ทำไฟล์ตัด</button></div>
  <p class="hint">ไฟล์ EPS มีกรอบ 1219 × 2420 ทุกแผ่น พร้อมป้ายใต้กรอบ (เช่น 1.1 … R45 / 1.2 … 2.5MM, X2 = ตัด 2 แผ่น) เปิดใน CorelDRAW ด้วย File › Import ได้</p></div>`;
  el.innerHTML=h;
- el.querySelectorAll('.srow').forEach(b=>b.onclick=()=>{CURS=+b.dataset.i;renderResult();drawSheet()});
+ el.querySelectorAll('.srow').forEach(b=>b.onclick=()=>{CURS=+b.dataset.i;ALL=false;$('allS').classList.remove('on');renderResult();drawSheet()});
  if($('saveEps'))$('saveEps').onclick=()=>saveEps(false);if($('saveAsEps'))$('saveAsEps').onclick=()=>saveEps(true);if($('toCnc'))$('toCnc').onclick=toCnc}
 function epsName(){return `${JOB.base} ${RES.n} ชุด.eps`}
 async function getEps(){return await call({t:'eps'})}
@@ -281,17 +281,31 @@ function download(blob,name){const a=document.createElement('a');a.href=URL.crea
 
 /* ---------- preview canvas ---------- */
 const cv=$('cv'),ctx=cv.getContext('2d');let P=null,view={s:1,x:0,y:0};
-function drawSheet(){if(!RES||!RES.sheets.length){P=null;draw();return}const s=RES.sheets[CURS];P=s.pv;
+let ALL=false;const GAPX=180;
+function drawSheet(){if(!RES||!RES.sheets.length){P=null;draw();return}
+ if(ALL){let x=0;const L=RES.sheets.map((s,i)=>{const o={i,x,s,pv:s.pv};x+=s.pv.W+GAPX;return o});P={W:x-GAPX,H:Math.max(...RES.sheets.map(s=>s.pv.H)),all:L};
+  $('vfile').textContent=`ทั้งหมด ${RES.sheets.length} แผ่น · ใช้ไม้ ${RES.total} แผ่น · แตะแผ่นไหนเพื่อดูแผ่นนั้นใหญ่`;requestAnimationFrame(()=>{fit();draw()});return}
+ const s=RES.sheets[CURS];P=s.pv;
  $('vfile').textContent=`แผ่น ${s.no} จาก ${RES.sheets.length} · ${woodTxt(s.wood)}${s.cham?' · มี R45':''} · ${s.parts} ชิ้น · ใช้ไม้ ${s.util}%${s.count>1?` · ตัด ${s.count} แผ่น`:''}`;requestAnimationFrame(()=>{fit();draw()})}
 function fit(){if(!P)return;const w=cv.clientWidth,h=cv.clientHeight;const s=Math.min((w-24)/P.W,(h-110)/P.H);view={s,x:(w-P.W*s)/2,y:56+(h-110+P.H*s)/2}}
 const X=x=>view.x+x*view.s,Y=y=>view.y-y*view.s;
+function drawOne(pv,ox,lab,hl){
+ ctx.fillStyle='#efe6d4';ctx.strokeStyle=hl?'#ff8c00':'#5c564c';ctx.lineWidth=hl?3:1;ctx.fillRect(X(ox),Y(pv.H),pv.W*view.s,pv.H*view.s);ctx.strokeRect(X(ox),Y(pv.H),pv.W*view.s,pv.H*view.s);
+ const by={};pv.d.forEach(o=>(by[o.c]=by[o.c]||[]).push(o.p));
+ for(const c in by){ctx.strokeStyle=c.toLowerCase()==='#ffff00'?'#c9a600':c;ctx.lineWidth=c==='#FF0000'||c==='#000000'?1.4:0.9;ctx.beginPath();for(const a of by[c]){ctx.moveTo(X(ox+a[0]),Y(a[1]));for(let i=2;i<a.length;i+=2)ctx.lineTo(X(ox+a[i]),Y(a[i+1]))}ctx.stroke()}
+ if(lab){ctx.fillStyle=getComputedStyle(document.body).color;ctx.font='600 13px "IBM Plex Sans Thai",sans-serif';ctx.fillText(lab,X(ox),Y(0)+18)}}
 function draw(){const dpr=devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cv.clientWidth,cv.clientHeight);if(!P)return;
+ if(P.all){P.all.forEach(o=>drawOne(o.pv,o.x,`แผ่น ${o.s.no} · ${woodTxt(o.s.wood)}${o.s.cham?' · R45':''}${o.s.count>1?` · ตัด ${o.s.count}`:''}`,o.i===CURS));return}
  ctx.fillStyle='#efe6d4';ctx.strokeStyle='#5c564c';ctx.lineWidth=1;ctx.fillRect(X(0),Y(P.H),P.W*view.s,P.H*view.s);ctx.strokeRect(X(0),Y(P.H),P.W*view.s,P.H*view.s);
  const by={};P.d.forEach(o=>(by[o.c]=by[o.c]||[]).push(o.p));
  for(const c in by){ctx.strokeStyle=c.toLowerCase()==='#ffff00'?'#c9a600':c;ctx.lineWidth=c==='#FF0000'||c==='#000000'?1.6:1.1;ctx.beginPath();for(const a of by[c]){ctx.moveTo(X(a[0]),Y(a[1]));for(let i=2;i<a.length;i+=2)ctx.lineTo(X(a[i]),Y(a[i+1]))}ctx.stroke()}
  ctx.fillStyle='#2b2f34';ctx.font='12px "IBM Plex Sans Thai",sans-serif';ctx.fillText('0,0',X(0)+3,Y(0)-4)}
 $('fit').onclick=()=>{fit();draw()};
-$('prevS').onclick=()=>{if(RES&&CURS>0){CURS--;renderResult();drawSheet()}};$('nextS').onclick=()=>{if(RES&&CURS<RES.sheets.length-1){CURS++;renderResult();drawSheet()}};
+$('allS').onclick=()=>{ALL=!ALL;$('allS').classList.toggle('on',ALL);drawSheet()};
+let downAt=null;cv.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
+cv.addEventListener('click',e=>{if(!P||!P.all||!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>6)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-view.x)/view.s;
+ const o=P.all.find(o=>x>=o.x&&x<=o.x+o.pv.W);if(o){CURS=o.i;ALL=false;$('allS').classList.remove('on');renderResult();drawSheet()}});
+$('prevS').onclick=()=>{if(RES&&CURS>0){CURS--;ALL=false;$('allS').classList.remove('on');renderResult();drawSheet()}};$('nextS').onclick=()=>{if(RES&&CURS<RES.sheets.length-1){CURS++;ALL=false;$('allS').classList.remove('on');renderResult();drawSheet()}};
 const pts=new Map();let pinch=null;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:view.s,x:view.x,y:view.y,c:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}});
 cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();$('xy').textContent=P?`X ${((e.clientX-r.left-view.x)/view.s).toFixed(1)}  Y ${((view.y-e.clientY+r.top)/view.s).toFixed(1)}`:'';

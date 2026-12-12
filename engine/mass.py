@@ -169,9 +169,16 @@ def best_pack(parts, n, tries=40, seed=1):
     return best[1]
 
 # ------------------------------------------------------------------ job
+def job_name(fname):
+    """'CONSOLE F9 - NEW_NEST_1219x2420_v3.eps' -> 'CONSOLE F9 - NEW'"""
+    b = re.sub(r'\.eps$', '', fname, flags=re.I).replace('_', ' ')
+    b = re.sub(r'(?i)\b(nest|mass|\d{3,4}\s*x\s*\d{3,4}|v\d+(\.\d+)?|\d+\s*ชุด)\b', ' ', b)
+    b = re.sub(r'\s+', ' ', b).strip(' -_.')
+    return b or 'JOB'
+
 def open_job(data, fname):
     S = eps.sheets(bytes(data))
-    base = re.sub(r'\.eps$', '', fname, flags=re.I).strip()
+    base = job_name(fname)
     mats = {}
     notes = []
     for sh in S:
@@ -297,13 +304,29 @@ def font():
         FONT = json.load(open(os.path.join(os.path.dirname(__file__), 'font.json')))
     return FONT
 
-def text_polys(txt, x, y, cap=60.0, stroke=5.0):
-    """single-line font -> filled outlines (Latin letters, digits, '.', 'X'). returns list of shapely polygons"""
+def text_width(txt, cap):
+    F = font(); w = 0.0
+    for ch in txt.upper():
+        if ch == ' ': w += cap * 0.45
+        elif ch == '.': w += cap * 0.3
+        elif ch == '-': w += cap * 0.55
+        elif ch in F: w += (F[ch]['w'] + 0.22) * cap
+        else: w += cap * 0.45
+    return w
+
+def text_polys(txt, x, y, cap=60.0, stroke=5.0, maxw=None):
+    """single-line font -> filled outlines (Latin letters, digits, '.', 'X'). returns list of shapely polygons.
+    Shrinks the text to fit maxw (the frame width) so labels never run into the next sheet."""
+    if maxw:
+        w = text_width(txt, cap)
+        if w > maxw: f = maxw / w; cap *= f; stroke = max(2.5, stroke * f)
     F = font(); lines = []; cx = x
     for ch in txt.upper():
         if ch == ' ': cx += cap * 0.45; continue
         if ch == '.':
             lines.append(Point(cx + cap * 0.06, y + cap * 0.06).buffer(stroke * 0.7)); cx += cap * 0.3; continue
+        if ch == '-':
+            lines.append(LineString([(cx, y + cap * 0.45), (cx + cap * 0.35, y + cap * 0.45)]).buffer(stroke / 2, quad_segs=6)); cx += cap * 0.55; continue
         g = F.get(ch)
         if g is None: cx += cap * 0.45; continue
         for L in g['l']:
@@ -344,7 +367,7 @@ def write_eps(job, P, n):
             lines = ([f'{num}.1 {name} {wood} R45{cnt}', f'{num}.2 {name} {wood} {bit}{cnt}'] if s['cham']
                      else [f'{num}. {name} {wood} {bit}{cnt}'])
             for li, t in enumerate(lines):
-                for pg in text_polys(' '.join(t.split()), X, -120.0 - li * 100.0):
+                for pg in text_polys(' '.join(t.split()), X, -120.0 - li * 100.0, maxw=fw - 10):
                     rings = [pg.exterior] + list(pg.interiors)
                     objs.append(((0, 0, 0), True, [[('m',) + tuple(r.coords[0])] + [('l',) + tuple(c) for c in r.coords[1:]] + [('z',)] for r in rings]))
             X += fw + 400.0
