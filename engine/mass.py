@@ -311,7 +311,7 @@ def text_polys(txt, x, y, cap=60.0, stroke=5.0):
             lines.append(LineString(pts).buffer(stroke / 2, quad_segs=6))
         cx += (g['w'] + 0.22) * cap
     if not lines: return []
-    u = shapely.union_all(lines)
+    u = shapely.union_all(lines, grid_size=0.001)
     return list(u.geoms) if u.geom_type == 'MultiPolygon' else [u]
 
 def latin(s):

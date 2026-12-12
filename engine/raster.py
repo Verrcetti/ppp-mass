@@ -9,14 +9,21 @@ import shapely
 from shapely.geometry import Polygon, LineString
 from mass import SW, SH, HALF, CHALF, rot_pts
 
+def symdiff(a, b):
+    """robust even-odd step: snap to a 0.001 mm grid (avoids GEOS TopologyException on touching curves)"""
+    try:
+        return shapely.symmetric_difference(a, b, grid_size=0.001)
+    except Exception:
+        return shapely.make_valid(shapely.set_precision(a, 0.01)).symmetric_difference(shapely.make_valid(shapely.set_precision(b, 0.01))).buffer(0)
+
 def material_shape(part):
     """even-odd union of the part's closed body loops (outer minus holes plus parts sitting in holes)"""
-    loops = [Polygon(it['pts']).buffer(0) for it in part['items'] if it['kind'] == 'BODY' and it['closed']]
+    loops = [shapely.make_valid(Polygon(it['pts'])).buffer(0) for it in part['items'] if it['kind'] == 'BODY' and it['closed']]
     loops.sort(key=lambda p: -p.area)
     shp = loops[0]
     for q in loops[1:]:
         if q.area < 1.0: continue
-        shp = shp.symmetric_difference(q)
+        shp = symdiff(shp, q)
     return shp
 
 def keepout(part, rot):
@@ -26,7 +33,8 @@ def keepout(part, rot):
     k = shp.buffer(HALF, quad_segs=8)
     for c in part['cham_lines']:
         c = rot_pts(c, rot)
-        k = k.union(LineString(c).buffer(CHALF, quad_segs=8))
+        try: k = shapely.union(k, LineString(c).buffer(CHALF, quad_segs=8), grid_size=0.001)
+        except Exception: k = shapely.union(k.buffer(0), LineString(c).buffer(CHALF, quad_segs=8).buffer(0), grid_size=0.01)
     return k
 
 def mask_of(shape, cell):

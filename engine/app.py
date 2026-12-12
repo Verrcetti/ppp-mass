@@ -59,6 +59,9 @@ def make(n):
                        total=sum(p['nsheets'] for p in P), size=len(data)))
     except ValueError as e:
         return _j(dict(ok=False, error=str(e), errors=[str(e)]))
+    except Exception as e:                      # geometry library hiccup: report instead of crashing the worker
+        msg = 'คำนวณไม่สำเร็จ (' + type(e).__name__ + ') — ลองจำนวนชุดอื่น หรือส่งไฟล์ให้ผู้ดูแลตรวจ'
+        return _j(dict(ok=False, error=msg, errors=[msg]))
 
 def last_eps():
     return _S.get('eps', b'')

@@ -11,11 +11,18 @@ from shapely.geometry import Polygon, LineString, MultiLineString, box
 from shapely.strtree import STRtree
 import eps, mass
 
+def symdiff(a, b):
+    """robust even-odd step: snap to a 0.001 mm grid (avoids GEOS TopologyException on touching curves)"""
+    try:
+        return shapely.symmetric_difference(a, b, grid_size=0.001)
+    except Exception:
+        return shapely.make_valid(shapely.set_precision(a, 0.01)).symmetric_difference(shapely.make_valid(shapely.set_precision(b, 0.01))).buffer(0)
+
 def material(items):
-    loops = [Polygon(it['pts']).buffer(0) for it in items if it['kind'] == 'BODY' and it['closed']]
+    loops = [shapely.make_valid(Polygon(it['pts'])).buffer(0) for it in items if it['kind'] == 'BODY' and it['closed']]
     loops.sort(key=lambda p: -p.area); shp = loops[0]
     for q in loops[1:]:
-        if q.area >= 1.0: shp = shp.symmetric_difference(q)
+        if q.area >= 1.0: shp = symdiff(shp, q)
     return shp
 
 def plen(p): return float(np.sum(np.hypot(*np.diff(p, axis=0).T)))
