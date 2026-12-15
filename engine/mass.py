@@ -244,7 +244,11 @@ def best_layout(parts, n, full=True, budget=15.0):
             if time.time() - t0 > budget: break
     else:
         cands += raster_layouts(parts, n, QUICK, 10.0, window=3)
-    def score(L): return (len(L), sum(1 for b in L if b['cham']), min(b['area'] for b in L))
+    def env(b):                                   # area of the box around the placed parts (smaller = packed into one corner)
+        P = np.vstack([rot_pts(p['outline'], rot) + [dx, dy] for p, rot, dx, dy in b['place']])
+        return float(np.ptp(P[:, 0]) * np.ptp(P[:, 1]) + P[:, 0].min() * 50 + P[:, 1].min() * 50)
+    # fewest boards, fewest R45 boards, then the most compact layout: the offcut stays one big piece
+    def score(L): return (len(L), sum(1 for b in L if b['cham']), round(sum(env(b) for b in L)))
     return min(cands, key=score)
 
 def plan(job, n, full=True):
