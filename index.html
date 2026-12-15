@@ -139,7 +139,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="5" width="20" height="22" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.4" opacity=".55"/><g fill="none" stroke="#ff8c00" stroke-width="1.8"><rect x="9" y="8" width="6" height="6" rx="1"/><rect x="17" y="8" width="6" height="6" rx="1"/><rect x="9" y="17" width="6" height="6" rx="1"/><rect x="17" y="17" width="6" height="6" rx="1"/></g></svg>
- <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 2.0</span></h1>
+ <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 2.1</span></h1>
  <button class="ib" id="palBtn" aria-label="จานสีมาตรฐาน" title="จานสีมาตรฐาน CorelDRAW"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.1-.9-1.5-.9-2.5 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/><circle cx="17" cy="10.5" r="1.2" fill="currentColor"/></svg></button>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
@@ -228,7 +228,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 </div></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 2.0';
+const APP_VER='V 2.1';
 const $=id=>document.getElementById(id);
 const WCOL={MDF6:'#57d669',MDF9:'#ff2b2b',PLY9:'#ff8c00',PLY5:'#ff00ff',MDF4:'#0a7db5','กระดาษอัด2.5':'#663333'};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -368,11 +368,11 @@ let dc=0;window.addEventListener('dragenter',e=>{e.preventDefault();dc++;$('drop
 window.addEventListener('dragleave',e=>{if(--dc<=0){dc=0;$('dropov').hidden=true}});
 window.addEventListener('dragover',e=>e.preventDefault());
 window.addEventListener('drop',e=>{e.preventDefault();dc=0;$('dropov').hidden=true;const f=e.dataTransfer.files[0];if(f)openFile(f)});
-/* file handed over from PPP.Flat (same site, IndexedDB 'ppp-handoff'): a new page (?from=flat) or a launch into this window */
+/* file handed over from PPP.3D2EPS (same site, IndexedDB 'ppp-handoff'): a new page (?from=flat) or a launch into this window */
 let hoBusy=false;
 async function receiveHandoff(){if(hoBusy)return;hoBusy=true;try{const db=await new Promise((res,rej)=>{const q=indexedDB.open('ppp-handoff',1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
   const v=await new Promise(res=>{const g=db.transaction('files').objectStore('files').get('eps');g.onsuccess=()=>res(g.result);g.onerror=()=>res(null)});
-  if(!v||!v.buf){history.replaceState(null,'',location.pathname);showMsg('ไม่พบไฟล์ที่ส่งต่อมา — บันทึก EPS จาก PPP.Flat แล้วลากเข้ามาแทน');return}
+  if(!v||!v.buf){history.replaceState(null,'',location.pathname);showMsg('ไม่พบไฟล์ที่ส่งต่อมา — บันทึก EPS จาก PPP.3D2EPS แล้วลากเข้ามาแทน');return}
   if(JOB)show('home');
   await openFile(new File([v.buf],v.name,{type:'application/postscript'}));
   db.transaction('files','readwrite').objectStore('files').delete('eps');history.replaceState(null,'',location.pathname)}catch(e){showMsg('รับไฟล์ที่ส่งต่อมาไม่ได้: '+e.message)}finally{hoBusy=false}}
