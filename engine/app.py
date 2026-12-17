@@ -14,9 +14,10 @@ def open_job(data, fname):
         mats = []
         for w, m in J['mats'].items():
             area = sum(p['area'] for p in m['parts'])
-            mats.append(dict(wood=w, wood_txt=mass.WOODTXT(w), thick=m['thick'], sheets=len(m['sheets']), parts=len(m['parts']),
+            mats.append(dict(wood=w, wood_txt=mass.WOODTXT(w), thick=m['thick'], sheets=(0 if any(sh.get('loose') for sh in m['sheets']) else len(m['sheets'])), parts=len(m['parts']),
                              cham=sum(1 for p in m['parts'] if p['has_r45']), colors=sorted(m['colors']),
-                             util=round(100 * area / (len(m['sheets']) * mass.SW * mass.SH), 1)))
+                             loose=any(sh.get('loose') for sh in m['sheets']),
+                             util=round(100 * area / (max(1, len(m['sheets'])) * mass.SW * mass.SH), 1)))
         return _j(dict(ok=True, base=J['base'], mats=mats, notes=J['notes']))
     except ValueError as e:
         return _j(dict(ok=False, error=str(e)))

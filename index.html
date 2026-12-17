@@ -139,7 +139,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="5" width="20" height="22" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.4" opacity=".55"/><g fill="none" stroke="#ff8c00" stroke-width="1.8"><rect x="9" y="8" width="6" height="6" rx="1"/><rect x="17" y="8" width="6" height="6" rx="1"/><rect x="9" y="17" width="6" height="6" rx="1"/><rect x="17" y="17" width="6" height="6" rx="1"/></g></svg>
- <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 2.1</span></h1>
+ <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 2.2</span></h1>
  <button class="ib" id="palBtn" aria-label="จานสีมาตรฐาน" title="จานสีมาตรฐาน CorelDRAW"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.1-.9-1.5-.9-2.5 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/><circle cx="17" cy="10.5" r="1.2" fill="currentColor"/></svg></button>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
@@ -176,7 +176,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
  <div class="sec">
   <h3>export จาก CorelDRAW</h3>
   <ol class="how">
-   <li>เลือกงาน 1 ชุดครบทุกแผ่น พร้อมกรอบสี่เหลี่ยมดำของแต่ละแผ่น</li>
+   <li>เลือกงาน 1 ชุดครบทุกแผ่น พร้อมกรอบสี่เหลี่ยมดำของแต่ละแผ่น — หรือส่งแต่ชิ้นงานไม่มีกรอบก็ได้ (แยกไม้ตามสีเส้น แล้วจัดลงแผ่นให้)</li>
    <li>File › Export (Ctrl+E) › EPS · ติ๊ก Selected only · Text เป็น <b>Curves</b></li>
    <li>ตั้งชื่อเป็นชื่องาน เช่น <b>CF9N.eps</b> แล้วลากไฟล์มาวางที่นี่</li>
    <li>เลือกจำนวนชุด กดจัดเรียง ตรวจภาพ แล้วบันทึก EPS หรือส่งต่อ PPP.CNC</li>
@@ -228,7 +228,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 </div></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 2.1';
+const APP_VER='V 2.2';
 const $=id=>document.getElementById(id);
 const WCOL={MDF6:'#57d669',MDF9:'#ff2b2b',PLY9:'#ff8c00',PLY5:'#ff00ff',MDF4:'#0a7db5','กระดาษอัด2.5':'#663333'};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -277,7 +277,7 @@ async function moreRows(job){const t0=Date.now();job.extra=true;job.all=job.rows
 const woodTxt=w=>w==='กระดาษอัด2.5'?'กระดาษอัด 2.5':w;
 function sw(w){return `<span class="sw" style="background:${WCOL[w]||'#999'}"></span>`}
 function renderJob(){$('fname').textContent=JOB.name;$('fsize').textContent=(JOB.size/1048576).toFixed(1)+' MB · งาน 1 ชุด';
- $('mats').innerHTML=`<div class="sheet"><h4>งาน 1 ชุดในไฟล์</h4><table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>ชิ้น</th><th>ชิ้น R45</th><th>ใช้ไม้</th></tr>${JOB.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td>${m.sheets}</td><td>${m.parts}</td><td>${m.cham}</td><td>${m.util}%</td></tr>`).join('')}</table>${JOB.notes.length?`<div class="note">${JOB.notes.map(esc).join('<br>')}</div>`:''}</div>`;
+ $('mats').innerHTML=`<div class="sheet"><h4>งาน 1 ชุดในไฟล์</h4><table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>ชิ้น</th><th>ชิ้น R45</th><th>ใช้ไม้</th></tr>${JOB.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td>${m.loose?'ไม่มีกรอบ':m.sheets}</td><td>${m.parts}</td><td>${m.cham}</td><td>${m.loose?'—':m.util+'%'}</td></tr>`).join('')}</table>${JOB.notes.length?`<div class="note">${JOB.notes.map(esc).join('<br>')}</div>`:''}</div>`;
  renderTable();renderResult()}
 function renderTable(){if(!JOB)return;const R=JOB.rows;
  $('tbl').innerHTML=R.length?`<table class="tb sel1"><tr><th>ชุด</th>${JOB.mats.map(m=>`<th>${sw(m.wood)}${esc(m.wood_txt)}</th>`).join('')}<th>รวม</th><th>ใช้ไม้</th></tr>${R.map(r=>`<tr data-n="${r.n}" class="${JOB.best===r.n?'best':''}${+$('nIn').value===r.n?' cur':''}"><td>${r.n}${JOB.best===r.n?' ★':''}${r.full?' <small>เต็ม '+r.total+' แผ่น</small>':''}</td>${r.per.map(p=>`<td>${p.nsheets}</td>`).join('')}<td><b>${r.total}</b></td><td>${r.util}%</td></tr>`).join('')}</table><p class="hint" style="margin:6px 0 0">ตัวเลข = จำนวนแผ่นไม้ (คำนวณแบบเร็ว ตอนกดจัดเรียงจะลองละเอียดกว่านี้) · ★ = ใช้ไม้คุ้มที่สุด · "เต็ม" = ชุดมากที่สุดที่ยังใช้แผ่นเท่านี้ · แตะแถวเพื่อเลือก${JOB.extra?`<br>กำลังลองจำนวนชุดเพิ่ม (${JOB.tryN||7} ชุด) เพื่อหาจุดคุ้ม…`:JOB.lastN?`<br>ลองถึง ${JOB.lastN} ชุดแล้ว · จำนวนอื่นพิมพ์ในช่องจัดกี่ชุดได้`:''}</p>`:'<p class="hint">กำลังคำนวณ…</p>';
@@ -290,7 +290,7 @@ function renderResult(){const el=$('result');if(!RES){el.innerHTML='';P=null;dra
  const r=RES;let h=`<div class="sheet"><h4>ผลจัด ${r.n} ชุด · ใช้ไม้ ${r.total} แผ่น</h4>
  <div class="file" style="border:0;padding-top:0"><div class="row"><span class="st ${r.ok?'ok':'bad'}">${r.ok?'✓':'✗'}</span><span class="nm">${r.ok?'ตรวจผ่าน: ครบทุกชิ้น ระยะห่างตามมาตรฐาน':'ไม่ผ่านการตรวจ — บันทึกไม่ได้'}</span></div>
  ${r.errors.length?`<ul class="err">${r.errors.slice(0,8).map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}</div>
- <table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>เดิม×${r.n}</th><th>ใช้ไม้</th><th></th></tr>${r.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td><b>${m.nsheets}</b></td><td>${m.orig*r.n}</td><td>${m.util}%</td><td>${m.kept?'ใช้ผังเดิม':(m.orig*r.n-m.nsheets>0?`ประหยัด ${m.orig*r.n-m.nsheets} แผ่น`:'')}</td></tr>`).join('')}</table>
+ <table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>เดิม×${r.n}</th><th>ใช้ไม้</th><th></th></tr>${r.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td><b>${m.nsheets}</b></td><td>${m.orig?m.orig*r.n:'—'}</td><td>${m.util}%</td><td>${m.kept?'ใช้ผังเดิม':(m.orig&&m.orig*r.n-m.nsheets>0?`ประหยัด ${m.orig*r.n-m.nsheets} แผ่น`:'')}</td></tr>`).join('')}</table>
  ${r.notes.length?`<div class="note">${r.notes.map(esc).join('<br>')}</div>`:''}
  <div class="slist">${r.sheets.map((s,i)=>`<button class="srow${i===CURS?' cur':''}" data-i="${i}">${sw(s.wood)}<b>แผ่น ${s.no}</b> ${esc(s.wood_txt)}${s.cham?' · R45':''} · ${s.parts} ชิ้น · ${s.util}%${s.count>1?` · <b>ตัด ${s.count} แผ่น</b>`:''}${s.kind==='orig'?' · ผังเดิม':''}</button>`).join('')}</div>
  <div class="all"><button class="btn pri" id="saveEps"${r.ok?'':' disabled'}>บันทึก EPS</button>${window.showSaveFilePicker?`<button class="btn" id="saveAsEps"${r.ok?'':' disabled'}>บันทึกเป็น…</button>`:''}<button class="btn" id="toCnc"${r.ok?'':' disabled'}>ส่งต่อ PPP.CNC ทำไฟล์ตัด</button></div>

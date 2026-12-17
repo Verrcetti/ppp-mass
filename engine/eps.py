@@ -196,7 +196,7 @@ def sheets(data: bytes):
         if all(tuple(v) in corners for v in q) and len({tuple(v) for v in q}) == 4:
             frames.append(dict(k=k, lo=lo, hi=hi))
     if not frames:
-        raise ValueError('ไม่พบกรอบแผ่น (สี่เหลี่ยมเส้นสีดำ) ในไฟล์ EPS')
+        return _loose_sheets(subs)
     # cluster frames that touch
     tol = 1.0 / PT
     grp = list(range(len(frames)))
@@ -232,6 +232,47 @@ def sheets(data: bytes):
         res.append(sh)
     if stray:
         res[0]['notes'].append(f'มีเส้นอยู่นอกกรอบแผ่น {stray} เส้น (ไม่นำมาตัด)')
+    return res
+
+def _loose_sheets(subs):
+    """No frame in the file: the parts were sent loose. One colour of closed loops = one wood; every other
+    line (labels, purple, chamfer...) goes with the colour of the part it sits in or on.
+    Each colour becomes one virtual 'sheet' (loose=True) that is only used as a parts list."""
+    from shapely.geometry import Polygon, Point
+    from shapely.strtree import STRtree
+    body = {}
+    for k, (rgb, closed, p, raw) in enumerate(subs):
+        if closed and rgb is not None and not _special(rgb) and not _is_black(rgb) and not is_yellow(rgb) \
+                and not near(rgb, LABEL_RGB) and not near(rgb, PURPLE_RGB) and not near(rgb, BLUE_RGB) \
+                and not any(near(rgb, b) for b in BROWN_RGBS) and len(p) >= 3:
+            body.setdefault(tuple(round(v, 3) for v in rgb), []).append(k)
+    if not body:
+        raise ValueError('ไม่พบกรอบแผ่น (สี่เหลี่ยมเส้นสีดำ) และไม่พบชิ้นงาน (เส้นปิดสีไม้) ในไฟล์ EPS')
+    groups = {c: set(ks) for c, ks in body.items()}
+    polys, owner = [], []
+    for c, ks in body.items():
+        for k in ks:
+            pg = Polygon(subs[k][2]).buffer(0)
+            if pg.area > 0: polys.append(pg); owner.append(c)
+    tree = STRtree(polys)
+    stray = 0
+    for k, (rgb, closed, p, raw) in enumerate(subs):
+        if any(k in g for g in groups.values()): continue
+        rp = Point(p[len(p) // 2]); best = None
+        for j in tree.query(rp.buffer(2.0 / PT)):
+            d = polys[j].exterior.distance(rp) if not polys[j].contains(rp) else 0.0
+            if d <= 2.0 / PT and (best is None or (d, polys[j].area) < best[:2]): best = (d, polys[j].area, owner[j])
+        if best is None: stray += 1
+        else: groups[best[2]].add(k)
+    res = []
+    for n, (c, ks) in enumerate(sorted(groups.items(), key=lambda kv: -len(body[kv[0]])), 1):
+        sel = [subs[k] for k in sorted(ks)]
+        P = np.vstack([q[2] for q in sel]); lo, hi = P.min(0), P.max(0)
+        sh = _sheet(sel, lo, hi)
+        sh.update(index=n, nframes=0, loose=True, frames=[])
+        res.append(sh)
+    if stray:
+        res[0]['notes'].append(f'มีเส้น {stray} เส้นที่ไม่ได้อยู่บนชิ้นงานใด (ไม่นำมาตัด)')
     return res
 
 def _sheet(subs, lo, hi):

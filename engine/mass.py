@@ -191,7 +191,9 @@ def open_job(data, fname):
     for sh in S:
         if sh.get('empty'):
             notes.append(f'แผ่น {sh["index"]}: ไม่มีชิ้นงาน'); continue
-        if sh['nframes'] > 1:
+        if sh.get('loose'):
+            notes.append(f'ไฟล์ไม่มีกรอบแผ่น — นำชิ้นงานสี {sh["body_rgb"]} ({sh["wood"] or "ไม่รู้ชนิดไม้"}) มาจัดลงแผ่นใหม่ 1219 × 2420')
+        elif sh['nframes'] > 1:
             notes.append(f'แผ่น {sh["index"]} เป็นแผ่นเศษหลายแผ่นต่อกัน — นำชิ้นงานมาจัดใหม่บนแผ่นเต็ม')
         parts, loose = parts_of_sheet(sh, sh['index'])
         if loose:
@@ -239,8 +241,9 @@ def best_layout(parts, n, full=True, budget=15.0):
     t0 = time.time()
     cands = [maxrects_layout(parts, n, 40 if full else 12)]
     if full:
-        for combo in FULL:                                   # stop trying more orders once the time budget is used
+        for i, combo in enumerate(FULL):                     # stop trying more orders once the time budget is used
             cands += raster_layouts(parts, n, [combo], 5.0)
+            if i == 0: t0 = time.time()                      # the first run also builds the part masks (slow, cached): not counted
             if time.time() - t0 > budget: break
     else:
         cands += raster_layouts(parts, n, QUICK, 10.0, window=3)
@@ -255,10 +258,11 @@ def plan(job, n, full=True):
     """pack every wood for n sets. Keeps the original layout (repeated n times) when it is not worse."""
     out = []
     for w, m in job['mats'].items():
-        orig = len(m['sheets'])
+        loose = any(sh.get('loose') for sh in m['sheets'])
+        orig = 0 if loose else len(m['sheets'])
         area = sum(p['area'] for p in m['parts'])
         L = best_layout(m['parts'], n, full)
-        if len(L) >= orig * n:
+        if not loose and len(L) >= orig * n:
             sheets = [dict(kind='orig', src=sh, count=n, cham=any(p['has_r45'] for p in m['parts'] if p['sheet'] == sh['index']),
                            area=sum(p['area'] for p in m['parts'] if p['sheet'] == sh['index'])) for sh in m['sheets']]
             nsheets = orig * n
