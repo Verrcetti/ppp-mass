@@ -6,11 +6,16 @@ _S = {}
 
 def _j(o): return json.dumps(o, ensure_ascii=False, separators=(',', ':'))
 
-def open_job(data, fname):
+def open_job(data, fname, skip=None):
     try:
-        J = mass.open_job(bytes(data), fname)
-        if not J['mats']: return _j(dict(ok=False, error='ไม่พบชิ้นงานในไฟล์'))
-        _S.clear(); _S['job'] = J
+        if skip is None:                         # a new file: read it once, keep the sheets for deleting lines later
+            S = mass.eps.sheets(bytes(data))
+            for sh in S:
+                for n, it in enumerate(sh.get('items', [])): it['_i'] = n
+            _S.clear(); _S.update(S=S, fname=fname, skip={})
+        J = mass.open_job(b'', _S['fname'], _S['S'], _S['skip'])
+        if not J['mats']: return _j(dict(ok=False, error='ไม่พบชิ้นงานในไฟล์' if not _S['skip'] else 'ลบชิ้นงานออกหมดแล้ว — กดคืนเส้นทั้งหมด'))
+        _S['job'] = J; _S.pop('eps', None)
         mats = []
         for w, m in J['mats'].items():
             area = sum(p['area'] for p in m['parts'])
@@ -18,9 +23,33 @@ def open_job(data, fname):
                              cham=sum(1 for p in m['parts'] if p['has_r45']), colors=sorted(m['colors']),
                              loose=any(sh.get('loose') for sh in m['sheets']),
                              util=round(100 * area / (max(1, len(m['sheets'])) * mass.SW * mass.SH), 1)))
-        return _j(dict(ok=True, base=J['base'], mats=mats, notes=J['notes']))
+        return _j(dict(ok=True, base=J['base'], mats=mats, notes=J['notes'], ndel=sum(len(v) for v in _S['skip'].values())))
     except ValueError as e:
         return _j(dict(ok=False, error=str(e)))
+
+def set_skip(skip_json):
+    """delete lines: {sheet index: [item numbers]} -> the job again (parts, woods) without those lines"""
+    _S['skip'] = {int(k): set(int(i) for i in v) for k, v in json.loads(skip_json or '{}').items() if v}
+    return open_job(b'', _S['fname'], skip=True)
+
+def source_view():
+    """the lines of the opened file, sheet by sheet, for choosing lines to delete.
+    g = the part a line belongs to (same number = moves together = 'delete whole part'), -1 = not on any part"""
+    out = []
+    for sh in _S['S']:
+        if sh.get('empty'): continue
+        k = _S['skip'].get(sh['index'], set())
+        cur = dict(sh, items=[it for it in sh['items'] if it['_i'] not in k])
+        g = {}
+        try:
+            parts, _ = mass.parts_of_sheet(cur, sh['index'])
+            for n, p in enumerate(parts):
+                for it in p['items']: g[it['_i']] = n
+        except Exception: pass
+        pv = _pv(sh['items'], sh['W'], sh['H'])
+        for it, d in zip(sh['items'], pv['d']): d.update(i=it['_i'], g=g.get(it['_i'], -1))
+        out.append(dict(index=sh['index'], wood=sh['wood'], **pv))
+    return _j(dict(sheets=out, skip={str(a): sorted(b) for a, b in _S['skip'].items()}))
 
 def table_row(n):
     J = _S['job']; P = mass.plan(J, int(n), full=False)

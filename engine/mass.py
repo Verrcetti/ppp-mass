@@ -183,12 +183,21 @@ def job_name(fname):
     b = re.sub(r'\s+', ' ', b).strip(' -_.')
     return b or 'JOB'
 
-def open_job(data, fname):
-    S = eps.sheets(bytes(data))
+def open_job(data, fname, S=None, skip=None):
+    """S: sheets already read from this file (re-open after deleting lines); skip: {sheet index: item numbers to leave out}"""
+    S = S if S is not None else eps.sheets(bytes(data))
     base = job_name(fname)
     mats = {}
     notes = []
+    skip = skip or {}
+    nd = sum(len(v) for v in skip.values())
+    if nd: notes.append(f'ลบเส้นออก {nd} เส้น (ไม่นำไปจัดและไม่อยู่ในไฟล์ที่บันทึก)')
     for sh in S:
+        if skip.get(sh['index']) and not sh.get('empty'):
+            k = skip[sh['index']]
+            sh = dict(sh, items=[it for n, it in enumerate(sh['items']) if n not in k])
+            if not any(it['kind'] == 'BODY' and it['closed'] for it in sh['items']):
+                notes.append(f'แผ่น {sh["index"]}: ลบชิ้นงานออกหมดแล้ว'); continue
         if sh.get('empty'):
             notes.append(f'แผ่น {sh["index"]}: ไม่มีชิ้นงาน'); continue
         if sh.get('loose'):

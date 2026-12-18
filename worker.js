@@ -27,6 +27,11 @@ onmessage = async (e) => {
       py.FS.writeFile('/in.eps', new Uint8Array(m.buf));
       py.globals.set('NAME', m.name);
       postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython('app.open_job(open("/in.eps","rb").read(), NAME)')) });
+    } else if (m.t === 'skip') {
+      py.globals.set('SKIP', JSON.stringify(m.skip || {}));
+      postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython('app.set_skip(SKIP)')) });
+    } else if (m.t === 'src') {
+      postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython('app.source_view()')) });
     } else if (m.t === 'row') {
       postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython(`app.table_row(${m.n | 0})`)) });
     } else if (m.t === 'make') {
