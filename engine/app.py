@@ -86,7 +86,9 @@ def make(n):
                 num += 1
                 items = mass.sheet_items(s)
                 W, H = (s['src']['W'], s['src']['H']) if s['kind'] == 'orig' else (mass.SW, mass.SH)
+                off = mass.offcut(s)[1] if s['kind'] == 'new' else None      # biggest spare piece left on the board
                 sheets.append(dict(no=num, wood=p['wood'], wood_txt=mass.WOODTXT(p['wood']), count=s['count'], cham=s['cham'],
+                                   off=([round(off[2]), round(off[3])] if off and off[2] >= 100 and off[3] >= 100 else None),
                                    kind=s['kind'], util=round(100 * s['area'] / (W * H), 1),
                                    parts=(len(s['place']) if s['kind'] == 'new' else sum(1 for q in J['mats'][p['wood']]['parts'] if q['sheet'] == s['src']['index'])),
                                    pv=_pv(items, W, H)))

@@ -259,9 +259,36 @@ def best_layout(parts, n, full=True, budget=15.0):
     def env(b):                                   # area of the box around the placed parts (smaller = packed into one corner)
         P = np.vstack([rot_pts(p['outline'], rot) + [dx, dy] for p, rot, dx, dy in b['place']])
         return float(np.ptp(P[:, 0]) * np.ptp(P[:, 1]) + P[:, 0].min() * 50 + P[:, 1].min() * 50)
-    # fewest boards, fewest R45 boards, then the most compact layout: the offcut stays one big piece
-    def score(L): return (len(L), sum(1 for b in L if b['cham']), round(sum(env(b) for b in L)))
+    # fewest boards, fewest R45 boards, then the biggest usable offcut (largest empty rectangle left on the boards —
+    # user 21/12/2569: keep the spare wood as one piece to cut other work from), then the most compact layout
+    def score(L): return (len(L), sum(1 for b in L if b['cham']), -round(sum(offcut(b)[0] for b in L) / 1e4), round(sum(env(b) for b in L)))
     return min(cands, key=score)
+
+def offcut(b, cell=10.0):
+    """largest empty rectangle on a board (mm², (x, y, w, h)), keeping the cutting gap from every part and the board edge"""
+    if '_off' in b: return b['_off']
+    nx, ny = int(SW // cell), int(SH // cell)
+    xs = (np.arange(nx) + 0.5) * cell; ys = (np.arange(ny) + 0.5) * cell
+    gx, gy = np.meshgrid(xs, ys)
+    occ = (gx < GAP) | (gx > SW - GAP) | (gy < GAP) | (gy > SH - GAP)
+    for p, rot, dx, dy in b['place']:
+        pg = Polygon(rot_pts(p['outline'], rot) + [dx, dy]).buffer(GAP, join_style=2)
+        x0, y0, x1, y1 = pg.bounds
+        m = (gx >= x0) & (gx <= x1) & (gy >= y0) & (gy <= y1)
+        if m.any(): occ[m] |= shapely.contains_xy(pg, gx[m], gy[m])
+    h = np.zeros(nx, int); best = (0, None)
+    for r in range(ny):                          # largest rectangle in a histogram, row by row
+        h = np.where(occ[r], 0, h + 1); st = []
+        for c in range(nx + 1):
+            v = h[c] if c < nx else 0; start = c
+            while st and st[-1][1] >= v:
+                s0, hv = st.pop(); a = hv * (c - s0)
+                if a > best[0]: best = (a, (s0, r - hv + 1, c - s0, hv))
+                start = s0
+            st.append((start, v))
+    a, q = best
+    b['_off'] = (a * cell * cell, None if q is None else tuple(v * cell for v in q))
+    return b['_off']
 
 def plan(job, n, full=True):
     """pack every wood for n sets. Keeps the original layout (repeated n times) when it is not worse."""
