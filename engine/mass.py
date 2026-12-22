@@ -223,6 +223,43 @@ def maxrects_layout(parts, n, tries):
         out.append(dict(place=pl, area=b.area, cham=b.cham))
     return out
 
+def strip_layout(parts, n, vertical=True):
+    """long parts stood up in columns from the left edge (vertical) or laid in rows from the bottom edge,
+    tallest first, first column that still has room (user 22/12/2569: strips packed tight to one edge,
+    short ones stacked end to end, so the rest of the board stays one big offcut)"""
+    W, H = SW - 2 * INSET, SH - 2 * INSET
+    L, S = (W, H) if vertical else (H, W)            # across the columns / along a column
+    items = []
+    for c in range(n):
+        for p in parts:
+            fps = [footprint(p, r) for r in (0, 90, 180, 270)]
+            fps = [f for f in fps if f['w'] <= W + 1e-9 and f['h'] <= H + 1e-9]
+            if not fps: return None
+            along = (lambda f: f['h']) if vertical else (lambda f: f['w'])
+            fp = max(fps, key=lambda f: (along(f) - (f['w'] + f['h'] - along(f)), -f['rot']))   # long side along the column
+            items.append((p, fp))
+    span = lambda fp: fp['w'] if vertical else fp['h']   # width of the column the part needs
+    ln = lambda fp: fp['h'] if vertical else fp['w']
+    items.sort(key=lambda t: (not t[0]['has_r45'], -ln(t[1]), -span(t[1])))
+    bins = []                                         # each: dict(cols=[[x0, width, used]], place, area, cham)
+    for p, fp in items:
+        done = False
+        for b in bins:
+            for col in b['cols']:
+                if span(fp) <= col[1] + 1e-9 and col[2] + ln(fp) <= S + 1e-9:
+                    pos = (col[0], col[2]); col[2] += ln(fp); done = True; break
+            if not done:
+                x0 = sum(c[1] for c in b['cols'])
+                if x0 + span(fp) <= L + 1e-9 and ln(fp) <= S + 1e-9:
+                    b['cols'].append([x0, span(fp), ln(fp)]); pos = (x0, 0.0); done = True
+            if done: break
+        if not done:
+            b = dict(cols=[[0.0, span(fp), ln(fp)]], place=[], area=0.0, cham=False); bins.append(b); pos = (0.0, 0.0)
+        x, y = pos if vertical else (pos[1], pos[0])
+        dx = INSET + x + fp['inf'][0] - fp['lo'][0]; dy = INSET + y + fp['inf'][1] - fp['lo'][1]
+        b['place'].append((p, fp['rot'], dx, dy)); b['area'] += p['area']; b['cham'] = b['cham'] or p['has_r45']
+    return [dict(place=b['place'], area=b['area'], cham=b['cham']) for b in bins]
+
 def raster_layouts(parts, n, combos, cell=5.0, window=None):
     import raster
     res = []
@@ -249,6 +286,7 @@ def best_layout(parts, n, full=True, budget=15.0):
     import time
     t0 = time.time()
     cands = [maxrects_layout(parts, n, 40 if full else 12)]
+    cands += [L for L in (strip_layout(parts, n, v) for v in (True, False)) if L]
     if full:
         for i, combo in enumerate(FULL):                     # stop trying more orders once the time budget is used
             cands += raster_layouts(parts, n, [combo], 5.0)
