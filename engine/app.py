@@ -12,10 +12,11 @@ def open_job(data, fname, skip=None):
             S = mass.eps.sheets(bytes(data))
             for sh in S:
                 for n, it in enumerate(sh.get('items', [])): it['_i'] = n
-            _S.clear(); _S.update(S=S, fname=fname, skip={})
+            _S.clear(); _S.update(S=S, fname=fname, skip={}, relax=False)
         J = mass.open_job(b'', _S['fname'], _S['S'], _S['skip'])
         if not J['mats']: return _j(dict(ok=False, error='ไม่พบชิ้นงานในไฟล์' if not _S['skip'] else 'ลบชิ้นงานออกหมดแล้ว — กดคืนเส้นทั้งหมด'))
         _S['job'] = J; _S.pop('eps', None)
+        tight, big = _fit_check(J)
         mats = []
         for w, m in J['mats'].items():
             area = sum(p['area'] for p in m['parts'])
@@ -23,9 +24,46 @@ def open_job(data, fname, skip=None):
                              cham=sum(1 for p in m['parts'] if p['has_r45']), colors=sorted(m['colors']),
                              loose=any(sh.get('loose') for sh in m['sheets']),
                              util=round(100 * area / (max(1, len(m['sheets'])) * mass.SW * mass.SH), 1)))
-        return _j(dict(ok=True, base=J['base'], mats=mats, notes=J['notes'], ndel=sum(len(v) for v in _S['skip'].values())))
+        return _j(dict(ok=True, base=J['base'], mats=mats, notes=J['notes'], ndel=sum(len(v) for v in _S['skip'].values()),
+                       tight=tight, big=big, relax=bool(_S.get('relax'))))
     except ValueError as e:
         return _j(dict(ok=False, error=str(e)))
+
+def _pname(p):
+    o = np.asarray(p['outline']); w, h = np.ptp(o[:, 0]), np.ptp(o[:, 1])
+    return f'แผ่น {p["sheet"]} ชิ้น {max(w, h):.1f} × {min(w, h):.1f}'
+
+def _fit_check(J):
+    """parts that need the 'R45 line ends 15 mm' acceptance (tight) or never fit a 1219 x 2420 sheet (big)"""
+    tight, big = [], []; _S['kname'] = {}
+    W, H = mass.SW - 2 * mass.INSET, mass.SH - 2 * mass.INSET
+    for w, m in J['mats'].items():
+        for p in m['parts']:
+            _S['kname'][p['key']] = _pname(p)
+            f = mass.fits(p)
+            if f == 'ok': continue
+            o = np.asarray(p['outline']); L = max(np.ptp(o[:, 0]), np.ptp(o[:, 1]))
+            fp = min((mass.footprint(p, r) for r in (0, 90)), key=lambda t: max(t['w'] - W, t['h'] - H))
+            need = max(fp['w'], fp['h']) + 2 * mass.INSET; over = need - mass.SH
+            ov = f'เกินแผ่นไป {over:.1f} มม.' if over >= 0.05 else 'เท่ากับแผ่นพอดี ไม่เหลือที่เผื่อเลย'
+            row = dict(key=p['key'], wood=w, name=_pname(p))
+            if f == 'tight':
+                if _S.get('relax'): p['relax'] = True
+                row['msg'] = (f'ชิ้นยาว {L:.1f} มม. · เส้น R45 วิ่งเกือบสุดชิ้น ปลายเส้นต้องห่างขอบแผ่น 30 มม. ทั้งสองปลาย '
+                              f'รวมต้องใช้ {need:.1f} มม. {ov}'); tight.append(row)
+            else:
+                row['msg'] = f'ชิ้นใหญ่เกินแผ่น 1219 × 2420 (รวมระยะขอบแล้วต้องใช้ {need:.0f} มม.) — จัดลงแผ่นไม่ได้'; big.append(row)
+    return tight, big
+
+def set_relax(on):
+    """user ticked 'accept': tight R45 parts get 15 mm at the ends of their R45 line"""
+    _S['relax'] = bool(on)
+    return open_job(b'', _S['fname'], skip=True)
+
+def _named(s):
+    for k, nm in (_S.get('kname') or {}).items():
+        if s.endswith(': ' + str(k)): return s[:-len(str(k))] + nm
+    return s
 
 def set_skip(skip_json):
     """delete lines: {sheet index: [item numbers]} -> the job again (parts, woods) without those lines"""
@@ -52,7 +90,9 @@ def source_view():
     return _j(dict(sheets=out, skip={str(a): sorted(b) for a, b in _S['skip'].items()}))
 
 def table_row(n):
-    J = _S['job']; P = mass.plan(J, int(n), full=False)
+    J = _S['job']
+    try: P = mass.plan(J, int(n), full=False)
+    except ValueError as e: return _j(dict(n=int(n), error=_named(str(e))))
     tot = sum(p['nsheets'] for p in P)
     area = sum(sum(q['area'] for q in J['mats'][p['wood']]['parts']) * int(n) for p in P)
     return _j(dict(n=int(n), total=tot, util=round(100 * area / (tot * mass.SW * mass.SH), 1),
@@ -97,7 +137,8 @@ def make(n):
         return _j(dict(ok=not R['errors'], n=n, mats=mats, sheets=sheets, errors=R['errors'], notes=R['notes'],
                        total=sum(p['nsheets'] for p in P), size=len(data)))
     except ValueError as e:
-        return _j(dict(ok=False, error=str(e), errors=[str(e)]))
+        s = _named(str(e))
+        return _j(dict(ok=False, error=s, errors=[s]))
     except Exception as e:                      # geometry library hiccup: report instead of crashing the worker
         msg = 'คำนวณไม่สำเร็จ (' + type(e).__name__ + ') — ลองจำนวนชุดอื่น หรือส่งไฟล์ให้ผู้ดูแลตรวจ'
         return _j(dict(ok=False, error=msg, errors=[msg]))

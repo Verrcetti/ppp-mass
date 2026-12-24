@@ -76,16 +76,27 @@ def rot_pts(p, rot):
     if rot == 180: return np.c_[-x, -y]
     return np.c_[y, -x]
 
+def fits(part):
+    """'ok' = fits the sheet with standard clearances, 'tight' = only if the R45 line ends get 15 mm, 'big' = never"""
+    W, H = SW - 2 * INSET, SH - 2 * INSET
+    def any_fit(p): return any(f['w'] <= W - 0.01 and f['h'] <= H - 0.01 for f in (footprint(p, r) for r in (0, 90, 180, 270)))   # keep 0.01 mm slack: the EPS round trip adds ~0.0002
+    if any_fit(part): return 'ok'
+    return 'tight' if part['cham'] is not None and any_fit(dict(part, relax=True)) else 'big'
+
 def footprint(part, rot):
     """bbox of the rotated outline + per-side inflation (left, bottom, right, top)"""
     o = rot_pts(part['outline'], rot); lo, hi = o.min(0), o.max(0)
     inf = [HALF, HALF, HALF, HALF]
     if part['cham'] is not None:
         c = rot_pts(part['cham'], rot)
-        if np.any(c[:, 0] - lo[0] < GAP): inf[0] = CHALF
-        if np.any(c[:, 1] - lo[1] < GAP): inf[1] = CHALF
-        if np.any(hi[0] - c[:, 0] < GAP): inf[2] = CHALF
-        if np.any(hi[1] - c[:, 1] < GAP): inf[3] = CHALF
+        relax = part.get('relax')               # user accepted: only the side the R45 line runs along keeps 30 mm,
+        def need(sel, along):                   # a side the line only reaches with its end gets the normal 15 mm
+            if not np.any(sel): return False
+            return (not relax) or np.ptp(c[sel, along]) > 2 * GAP
+        if need(c[:, 0] - lo[0] < GAP, 1): inf[0] = CHALF
+        if need(c[:, 1] - lo[1] < GAP, 0): inf[1] = CHALF
+        if need(hi[0] - c[:, 0] < GAP, 1): inf[2] = CHALF
+        if need(hi[1] - c[:, 1] < GAP, 0): inf[3] = CHALF
     w = hi[0] - lo[0] + inf[0] + inf[2]; h = hi[1] - lo[1] + inf[1] + inf[3]
     return dict(rot=rot, lo=lo, inf=inf, w=w, h=h)
 

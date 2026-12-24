@@ -30,6 +30,8 @@ onmessage = async (e) => {
     } else if (m.t === 'skip') {
       py.globals.set('SKIP', JSON.stringify(m.skip || {}));
       postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython('app.set_skip(SKIP)')) });
+    } else if (m.t === 'relax') {
+      postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython(`app.set_relax(${m.on ? 'True' : 'False'})`)) });
     } else if (m.t === 'src') {
       postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython('app.source_view()')) });
     } else if (m.t === 'row') {

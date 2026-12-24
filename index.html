@@ -95,6 +95,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 .kc span{font-size:12px;padding:2px 8px;border-radius:99px;background:light-dark(#f1efe9,#22262b);display:inline-flex;align-items:center;gap:5px}
 .kc i{width:10px;height:4px;border-radius:2px;display:inline-block}
 .note{font-size:13px;color:var(--warn);margin:4px 0}
+.fitw{border:1.5px solid var(--bad);border-radius:10px;padding:10px 12px;margin:10px 0 4px;font-size:14px}.fitw h5{margin:0 0 4px;font-size:15px;color:var(--bad)}.fitw .sub{font-size:13px;color:var(--mute);margin-bottom:6px}.fitw .it{border-top:1px solid var(--line);padding:6px 0;font-size:13px}.fitw label{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:600;cursor:pointer}.fitw input{width:20px;height:20px;accent-color:var(--acc)}
 .ask{border:1px solid var(--acc);border-radius:12px;padding:10px 12px;margin:8px 0;background:light-dark(#fff8ee,#241c12);font-size:14px}.ask .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .file{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:8px}
 .file .row{display:flex;align-items:center;gap:8px}
@@ -142,7 +143,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="5" width="20" height="22" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.4" opacity=".55"/><g fill="none" stroke="#ff8c00" stroke-width="1.8"><rect x="9" y="8" width="6" height="6" rx="1"/><rect x="17" y="8" width="6" height="6" rx="1"/><rect x="9" y="17" width="6" height="6" rx="1"/><rect x="17" y="17" width="6" height="6" rx="1"/></g></svg>
- <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 2.6</span></h1>
+ <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 2.7</span></h1>
  <button class="ib" id="palBtn" aria-label="จานสีมาตรฐาน" title="จานสีมาตรฐาน CorelDRAW"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.1-.9-1.5-.9-2.5 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/><circle cx="17" cy="10.5" r="1.2" fill="currentColor"/></svg></button>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
@@ -233,7 +234,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 </div></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 2.6';
+const APP_VER='V 2.7';
 const $=id=>document.getElementById(id);
 const WCOL={MDF6:'#57d669',MDF9:'#ff2b2b',PLY9:'#ff8c00',PLY5:'#ff00ff',MDF4:'#0a7db5','กระดาษอัด2.5':'#663333'};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -267,10 +268,11 @@ async function openFile(f){
  try{const buf=await f.arrayBuffer();const r=await call({t:'open',buf,name:f.name},[buf]);
   if(!r.ok){busy();showMsg('อ่านไฟล์ไม่ได้: '+r.error);return}
   JOB=Object.assign(r,{name:f.name,size:f.size,rows:[]});RES=null;SKIP={};DHIST=[];SRC=null;show('job');renderJob();
+  if(blocked()){busy();return}
   await calcRows(JOB);
  }catch(e){busy();showMsg('ทำไฟล์ไม่ได้: '+e.message)}}
 async function calcRows(job){
- for(let n=1;n<=6;n++){if(JOB!==job)return;busy('กำลังเทียบจำนวนชุด',`ลองจัด ${n} ชุด (จาก 6)`);const row=await call({t:'row',n});if(JOB!==job)return;job.rows.push(row);renderTable()}
+ for(let n=1;n<=6;n++){if(JOB!==job)return;busy('กำลังเทียบจำนวนชุด',`ลองจัด ${n} ชุด (จาก 6)`);const row=await call({t:'row',n});if(JOB!==job)return;if(row.error){busy();showMsg('จัดเรียงไม่ได้: '+row.error);return}job.rows.push(row);renderTable()}
  pickBest();busy();
  await moreRows(job)}
 function pickBest(more){const best=JOB.rows.reduce((a,b)=>b.util>a.util+0.05?b:a);const was=JOB.best;JOB.best=best.n;if(!was||(more&&+$('nIn').value===was&&document.activeElement!==$('nIn')))$('nIn').value=best.n;renderTable()}
@@ -284,7 +286,7 @@ async function moreRows(job){const t0=Date.now();job.extra=true;job.all=job.rows
  let prev=job.all[job.all.length-1],nfull=0;
  while(prev.n<MAXN&&nfull<8){if(JOB!==job||job.stop||Date.now()-t0>45000)break;
   const n=Math.min(MAXN,prev.n<30?prev.n+1:prev.n+Math.ceil(prev.n*0.25));
-  const r=await row(n);if(JOB!==job)return;job.all.push(r);
+  const r=await row(n);if(JOB!==job)return;if(r.error)break;job.all.push(r);
   if(r.total>prev.total&&prev.n>=6){         // one more board needed between prev and n: find the last set count that fits on prev.total boards
    let lo=prev,hi=n;   // the last set count that still fits on one board fewer than n needs
    while(hi-lo.n>1){if(JOB!==job||job.stop)break;const m=Math.floor((lo.n+hi)/2);const q=await row(m);if(JOB!==job)return;job.all.push(q);if(q.total<r.total)lo=q;else hi=m}
@@ -294,18 +296,29 @@ async function moreRows(job){const t0=Date.now();job.extra=true;job.all=job.rows
 const woodTxt=w=>w==='กระดาษอัด2.5'?'กระดาษอัด 2.5':w;
 function sw(w){return `<span class="sw" style="background:${WCOL[w]||'#999'}"></span>`}
 function renderJob(){$('fname').textContent=JOB.name;$('fsize').textContent=(JOB.size/1048576).toFixed(1)+' MB · งาน 1 ชุด';
- $('mats').innerHTML=`<div class="sheet"><h4>งาน 1 ชุดในไฟล์</h4><table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>ชิ้น</th><th>ชิ้น R45</th><th>ใช้ไม้</th></tr>${JOB.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td>${m.loose?'ไม่มีกรอบ':m.sheets}</td><td>${m.parts}</td><td>${m.cham}</td><td>${m.loose?'—':m.util+'%'}</td></tr>`).join('')}</table>${JOB.notes.length?`<div class="note">${JOB.notes.map(esc).join('<br>')}</div>`:''}</div>`;
+ $('mats').innerHTML=`<div class="sheet"><h4>งาน 1 ชุดในไฟล์</h4><table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>ชิ้น</th><th>ชิ้น R45</th><th>ใช้ไม้</th></tr>${JOB.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td>${m.loose?'ไม่มีกรอบ':m.sheets}</td><td>${m.parts}</td><td>${m.cham}</td><td>${m.loose?'—':m.util+'%'}</td></tr>`).join('')}</table>${JOB.notes.length?`<div class="note">${JOB.notes.map(esc).join('<br>')}</div>`:''}${fitBox()}</div>`;
+ if($('relaxOk'))$('relaxOk').onchange=e=>setRelax(e.target.checked);
+ const stop=blocked();$('goBtn').disabled=stop;$('fillBtn').disabled=stop;
  renderTable();renderResult()}
+/* R45 parts that only fit with no room to spare: warn, and arrange only after the user ticks 'accept' */
+function blocked(){return !!JOB&&((JOB.big||[]).length>0||((JOB.tight||[]).length>0&&!JOB.relax))}
+function fitBox(){const T=JOB.tight||[],B=JOB.big||[];let h='';
+ if(B.length)h+=`<div class="fitw" role="alert"><h5>⚠ ชิ้นใหญ่เกินแผ่นไม้ ${B.length} ชิ้น — จัดเรียงไม่ได้</h5><div class="sub">แผ่นไม้ 1219 × 2420 มม. · ต้องแบ่งชิ้นในแบบ</div>${B.map(t=>`<div class="it"><b>${esc(t.name)}</b> · ${esc(woodTxt(t.wood))}<br>${esc(t.msg)}</div>`).join('')}</div>`;
+ if(T.length)h+=`<div class="fitw" role="alert"><h5>⚠ ชิ้น R45 ยาวเกือบเท่าแผ่นไม้ ${T.length} ชิ้น</h5><div class="sub">ตามมาตรฐานปลายเส้น R45 ต้องห่างขอบแผ่นและชิ้นอื่น 30 มม. ชิ้นเหล่านี้เว้นไม่พอ · ถ้ายอมรับ ปลายเส้น R45 จะห่างแค่ 15 มม. (ด้านยาวที่เส้นวิ่งยังเว้น 30 มม. ตามมาตรฐาน) · หรือแก้ในแบบให้เส้น R45 หยุดก่อนปลายชิ้นอย่างน้อย 15 มม.</div>${T.map(t=>`<div class="it"><b>${esc(t.name)}</b> · ${esc(woodTxt(t.wood))}<br>${esc(t.msg)}</div>`).join('')}<label><input type="checkbox" id="relaxOk"${JOB.relax?' checked':''}> ยอมรับ: ปลายเส้น R45 ห่างแค่ 15 มม. ${T.length} ชิ้น</label></div>`;
+ return h}
+async function setRelax(on){const old=JOB;old.stop=true;busy(on?'กำลังเตรียมจัดเรียงแบบยอมรับระยะ 15 มม.':'กำลังกลับไปใช้ระยะตามมาตรฐาน','');
+ try{const r=await call({t:'relax',on});busy();if(!r.ok){showMsg(r.error);return}
+  JOB=Object.assign(r,{name:old.name,size:old.size,rows:[]});RES=null;renderJob();if(!blocked())await calcRows(JOB)}catch(e){busy();showMsg('ทำไม่ได้: '+e.message)}}
 function renderTable(){if(!JOB)return;const R=JOB.rows;
  $('tbl').innerHTML=R.length?`<table class="tb sel1"><tr><th>ชุด</th>${JOB.mats.map(m=>`<th>${sw(m.wood)}${esc(m.wood_txt)}</th>`).join('')}<th>รวม</th><th>ใช้ไม้</th></tr>${R.map(r=>`<tr data-n="${r.n}" class="${JOB.best===r.n?'best':''}${+$('nIn').value===r.n?' cur':''}"><td>${r.n}${JOB.best===r.n?' ★':''}${r.full?' <small>เต็ม '+r.total+' แผ่น</small>':''}</td>${r.per.map(p=>`<td>${p.nsheets}</td>`).join('')}<td><b>${r.total}</b></td><td>${r.util}%</td></tr>`).join('')}</table><p class="hint" style="margin:6px 0 0">ตัวเลข = จำนวนแผ่นไม้ (คำนวณแบบเร็ว ตอนกดจัดเรียงจะลองละเอียดกว่านี้) · ★ = ใช้ไม้คุ้มที่สุด · "เต็ม" = ชุดมากที่สุดที่ยังใช้แผ่นเท่านี้ · แตะแถวเพื่อเลือก${JOB.extra?`<br>กำลังลองจำนวนชุดเพิ่ม (${JOB.tryN||7} ชุด) เพื่อหาจุดคุ้ม…`:JOB.lastN?`<br>ลองถึง ${JOB.lastN} ชุดแล้ว · จำนวนอื่นพิมพ์ในช่องจัดกี่ชุดได้`:''}</p>`:'<p class="hint">กำลังคำนวณ…</p>';
  document.querySelectorAll('#tbl tr[data-n]').forEach(tr=>tr.onclick=()=>{$('nIn').value=tr.dataset.n;renderTable()})}
 $('nIn').oninput=renderTable;
 function showRes(r){if(DEL){DEL=false;SEL.clear();delUI()}RES=r;CURS=0;ALL=true;$('allS').classList.add('on');renderResult();drawSheet()}
-$('goBtn').onclick=async()=>{if(JOB)JOB.stop=true;const n=Math.max(1,Math.min(MAXN,parseInt($('nIn').value)||1));$('nIn').value=n;
+$('goBtn').onclick=async()=>{if(blocked()){showMsg('ติ๊ก "ยอมรับ" ในกล่องเตือนก่อน หรือแก้แบบ');return}if(JOB)JOB.stop=true;const n=Math.max(1,Math.min(MAXN,parseInt($('nIn').value)||1));$('nIn').value=n;
  busy(`กำลังจัดเรียง ${n} ชุด`,'ลองจัดหลายแบบแล้วเลือกแบบที่ใช้แผ่นน้อยที่สุด จากนั้นอ่านไฟล์กลับมาตรวจระยะทุกชิ้น (อาจใช้เวลาครึ่งนาทีถึงนาที)');
  try{const r=await call({t:'make',n});busy();if(r.error&&!r.sheets){showMsg('จัดเรียงไม่ได้: '+r.error);return}showRes(r)}catch(e){busy();showMsg('จัดเรียงไม่ได้: '+e.message)}};
 /* เต็มแผ่น: the most sets that still fit on the boards the typed number needs (quick estimate, then the real arrange checks it) */
-$('fillBtn').onclick=async()=>{if(!JOB)return;JOB.stop=true;let n=Math.max(1,Math.min(MAXN,parseInt($('nIn').value)||1));
+$('fillBtn').onclick=async()=>{if(!JOB)return;if(blocked()){showMsg('ติ๊ก "ยอมรับ" ในกล่องเตือนก่อน หรือแก้แบบ');return}JOB.stop=true;let n=Math.max(1,Math.min(MAXN,parseInt($('nIn').value)||1));
  try{busy('กำลังหาจำนวนชุดที่เต็มแผ่น','ลองใส่ชุดเพิ่มทีละมากๆ แล้วค่อยๆ หาจุดที่แผ่นเต็ม');
   const K=(await call({t:'row',n})).total;let lo=n,hi=null,step=Math.max(1,n);
   while(hi===null&&lo<MAXN){const m=Math.min(MAXN,lo+step);busy('กำลังหาจำนวนชุดที่เต็มแผ่น',`ไม้ ${K} แผ่น · ลอง ${m} ชุด`);
@@ -405,7 +418,7 @@ async function applySkip(next,hist){if(hist)DHIST.push(JSON.parse(JSON.stringify
  try{const r=await call({t:'skip',skip:SKIP});if(!r.ok){busy();showMsg(r.error);if(hist)SKIP=DHIST.pop();return}
   JOB=Object.assign(r,{name:old.name,size:old.size,rows:[]});RES=null;renderJob();
   SRC=await call({t:'src'});P=srcP();view=v;delUI();draw();busy();
-  await calcRows(JOB)}catch(e){busy();showMsg('ลบเส้นไม่ได้: '+e.message)}}
+  if(!blocked())await calcRows(JOB)}catch(e){busy();showMsg('ลบเส้นไม่ได้: '+e.message)}}
 function addSel(keys){const n={};for(const[k,v]of Object.entries(SKIP))n[k]=v.slice();keys.forEach(k=>{const[a,b]=k.split(':').map(Number);(n[a]=n[a]||[]).includes(b)||n[a].push(b)});return n}
 $('dDel').onclick=()=>{if(SEL.size)applySkip(addSel([...SEL]),true)};
 $('dPart').onclick=()=>{if(!SEL.size)return;const K=new Set(SEL);P.all.forEach(o=>{const gs=new Set(o.s.d.filter(d=>SEL.has(kOf(o.s,d.i))&&d.g>=0).map(d=>d.g));o.s.d.forEach(d=>{if(gs.has(d.g)&&!skipped(o,d))K.add(kOf(o.s,d.i))})});applySkip(addSel([...K]),true)};
