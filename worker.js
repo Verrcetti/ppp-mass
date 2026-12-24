@@ -36,6 +36,8 @@ onmessage = async (e) => {
       postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython('app.source_view()')) });
     } else if (m.t === 'row') {
       postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython(`app.table_row(${m.n | 0})`)) });
+    } else if (m.t === 'orient') {
+      postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython(`app.set_orient(${JSON.stringify(String(m.o || 'auto'))})`)) });
     } else if (m.t === 'make') {
       postMessage({ t: 'res', id: m.id, res: JSON.parse(py.runPython(`app.make(${m.n | 0})`)) });
     } else if (m.t === 'eps') {

@@ -293,6 +293,8 @@ ORDERS = {
 QUICK = [('area', 'left')]
 FULL = [(o, s) for o in ORDERS for s in ('bottom', 'left')]
 
+ORIENT = 'auto'                   # 'auto' | 'v' (แนวตั้ง) | 'h' (แนวนอน) — set by the app from the user's choice
+
 def best_layout(parts, n, full=True, budget=15.0):
     import time
     t0 = time.time()
@@ -310,7 +312,11 @@ def best_layout(parts, n, full=True, budget=15.0):
         return float(np.ptp(P[:, 0]) * np.ptp(P[:, 1]) + P[:, 0].min() * 50 + P[:, 1].min() * 50)
     # fewest boards, fewest R45 boards, then the biggest usable offcut (largest empty rectangle left on the boards —
     # user 21/12/2569: keep the spare wood as one piece to cut other work from), then the most compact layout
-    def score(L): return (len(L), sum(1 for b in L if b['cham']), -round(sum(offcut(b)[0] for b in L) / 1e4), round(sum(env(b) for b in L)))
+    def lean(L):                                  # user's choice: 'v' = parts stacked in columns from the left (narrow), 'h' = in rows from the bottom (low)
+        if ORIENT not in ('v', 'h'): return 0
+        k = 0 if ORIENT == 'v' else 1
+        return sum(round(float(np.vstack([rot_pts(p['outline'], rot) + [dx, dy] for p, rot, dx, dy in b['place']])[:, k].max()) / 10) for b in L)
+    def score(L): return (len(L), sum(1 for b in L if b['cham']), lean(L), -round(sum(offcut(b)[0] for b in L) / 1e4), round(sum(env(b) for b in L)))
     return min(cands, key=score)
 
 def offcut(b, cell=10.0):

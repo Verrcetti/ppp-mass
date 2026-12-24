@@ -94,6 +94,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 .kc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .kc span{font-size:12px;padding:2px 8px;border-radius:99px;background:light-dark(#f1efe9,#22262b);display:inline-flex;align-items:center;gap:5px}
 .kc i{width:10px;height:4px;border-radius:2px;display:inline-block}
+.ori{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px;font-size:14px}.ori .lb{color:var(--mute);margin-right:2px}.ori button{min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.ori button[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:600}.ori button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .note{font-size:13px;color:var(--warn);margin:4px 0}
 .fitw{border:1.5px solid var(--bad);border-radius:10px;padding:10px 12px;margin:10px 0 4px;font-size:14px}.fitw h5{margin:0 0 4px;font-size:15px;color:var(--bad)}.fitw .sub{font-size:13px;color:var(--mute);margin-bottom:6px}.fitw .it{border-top:1px solid var(--line);padding:6px 0;font-size:13px}.fitw label{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:600;cursor:pointer}.fitw input{width:20px;height:20px;accent-color:var(--acc)}
 .ask{border:1px solid var(--acc);border-radius:12px;padding:10px 12px;margin:8px 0;background:light-dark(#fff8ee,#241c12);font-size:14px}.ask .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -143,7 +144,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="5" width="20" height="22" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.4" opacity=".55"/><g fill="none" stroke="#ff8c00" stroke-width="1.8"><rect x="9" y="8" width="6" height="6" rx="1"/><rect x="17" y="8" width="6" height="6" rx="1"/><rect x="9" y="17" width="6" height="6" rx="1"/><rect x="17" y="17" width="6" height="6" rx="1"/></g></svg>
- <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 2.7</span></h1>
+ <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 2.8</span></h1>
  <button class="ib" id="palBtn" aria-label="จานสีมาตรฐาน" title="จานสีมาตรฐาน CorelDRAW"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.1-.9-1.5-.9-2.5 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/><circle cx="17" cy="10.5" r="1.2" fill="currentColor"/></svg></button>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
@@ -206,7 +207,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
   <div id="mats"></div>
   <div class="sheet" id="setsBox"><h4>จำนวนชุด</h4>
    <div id="tbl"></div>
-   <div class="sel" style="align-items:flex-end"><label>จัดกี่ชุด<input type="number" id="nIn" min="1" max="500" value="1" inputmode="numeric"></label><button class="btn pri" id="goBtn">จัดเรียง</button><button class="btn" id="fillBtn" title="หาจำนวนชุดมากที่สุดที่ยังใช้แผ่นไม้เท่าเดิม แล้วจัดเรียงให้">เต็มแผ่น</button></div>
+   <div class="ori" role="group" aria-label="แนวการจัดเรียง"><span class="lb">แนวการจัดเรียง</span><button type="button" data-o="auto">อัตโนมัติ</button><button type="button" data-o="v" title="ชิ้นเรียงเป็นแถวตั้งชิดขอบซ้าย">แนวตั้ง</button><button type="button" data-o="h" title="ชิ้นเรียงเป็นแถวนอนชิดขอบล่าง">แนวนอน</button></div><div class="sel" style="align-items:flex-end"><label>จัดกี่ชุด<input type="number" id="nIn" min="1" max="500" value="1" inputmode="numeric"></label><button class="btn pri" id="goBtn">จัดเรียง</button><button class="btn" id="fillBtn" title="หาจำนวนชุดมากที่สุดที่ยังใช้แผ่นไม้เท่าเดิม แล้วจัดเรียงให้">เต็มแผ่น</button></div>
    <p class="hint" style="margin:2px 0 0">เต็มแผ่น = ใส่ชุดเพิ่มจนเต็มแผ่นไม้ที่ใช้อยู่ (เช่น พิมพ์ 1 แล้วกด = ใส่ให้เต็ม 1 แผ่น) · จัดได้สูงสุด 500 ชุด</p>
   </div>
   <div id="result"></div>
@@ -234,7 +235,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 </div></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 2.7';
+const APP_VER='V 2.8';
 const $=id=>document.getElementById(id);
 const WCOL={MDF6:'#57d669',MDF9:'#ff2b2b',PLY9:'#ff8c00',PLY5:'#ff00ff',MDF4:'#0a7db5','กระดาษอัด2.5':'#663333'};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -314,6 +315,13 @@ function renderTable(){if(!JOB)return;const R=JOB.rows;
  document.querySelectorAll('#tbl tr[data-n]').forEach(tr=>tr.onclick=()=>{$('nIn').value=tr.dataset.n;renderTable()})}
 $('nIn').oninput=renderTable;
 function showRes(r){if(DEL){DEL=false;SEL.clear();delUI()}RES=r;CURS=0;ALL=true;$('allS').classList.add('on');renderResult();drawSheet()}
+/* แนวการจัดเรียง (shared by PPP.Mass and PPP.3D2EPS, remembered on this device): when the number of boards is the same,
+   prefer parts stacked in columns from the left (แนวตั้ง) or in rows from the bottom (แนวนอน) */
+let ORI='auto';try{ORI=localStorage.getItem('pppOrient')||'auto'}catch(_){}
+function oriUI(){document.querySelectorAll('.ori button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.o===ORI)))}
+call({t:'orient',o:ORI}).catch(()=>{});oriUI();
+document.querySelectorAll('.ori button').forEach(b=>b.onclick=async()=>{if(b.dataset.o===ORI)return;ORI=b.dataset.o;try{localStorage.setItem('pppOrient',ORI)}catch(_){}oriUI();
+ await call({t:'orient',o:ORI});if(RES&&JOB&&!(typeof blocked==='function'&&blocked()))$('goBtn').click()});
 $('goBtn').onclick=async()=>{if(blocked()){showMsg('ติ๊ก "ยอมรับ" ในกล่องเตือนก่อน หรือแก้แบบ');return}if(JOB)JOB.stop=true;const n=Math.max(1,Math.min(MAXN,parseInt($('nIn').value)||1));$('nIn').value=n;
  busy(`กำลังจัดเรียง ${n} ชุด`,'ลองจัดหลายแบบแล้วเลือกแบบที่ใช้แผ่นน้อยที่สุด จากนั้นอ่านไฟล์กลับมาตรวจระยะทุกชิ้น (อาจใช้เวลาครึ่งนาทีถึงนาที)');
  try{const r=await call({t:'make',n});busy();if(r.error&&!r.sheets){showMsg('จัดเรียงไม่ได้: '+r.error);return}showRes(r)}catch(e){busy();showMsg('จัดเรียงไม่ได้: '+e.message)}};

@@ -89,6 +89,10 @@ def source_view():
         out.append(dict(index=sh['index'], wood=sh['wood'], **pv))
     return _j(dict(sheets=out, skip={str(a): sorted(b) for a, b in _S['skip'].items()}))
 
+def set_orient(o):
+    mass.ORIENT = o if o in ('v', 'h') else 'auto'
+    return _j(dict(ok=True, orient=mass.ORIENT))
+
 def table_row(n):
     J = _S['job']
     try: P = mass.plan(J, int(n), full=False)
