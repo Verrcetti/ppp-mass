@@ -16,8 +16,24 @@ INSET = GAP - HALF                # frame inset for inflated rects (normal margi
 WOODTXT = lambda w: 'กระดาษอัด 2.5' if w == 'กระดาษอัด2.5' else w
 
 # ------------------------------------------------------------------ parts
+def bad_loops(sh):
+    """part outlines that cross themselves (a corner traced twice in CorelDRAW): [(item, x, y, bounds)].
+    The browser's geometry engine cannot work on them at all (it stops dead), so they are found first, with predicates only."""
+    import re
+    from shapely.validation import explain_validity
+    out = []
+    for k, it in enumerate(sh['items']):
+        if it['kind'] != 'BODY' or not it['closed'] or len(it['pts']) < 4: continue
+        pg = Polygon(it['pts'])
+        if pg.is_valid: continue
+        why = explain_validity(pg); xy = re.findall(r'-?[\d.]+(?:e-?\d+)?', why.split('[', 1)[-1]) if '[' in why else []
+        x, y = (float(xy[0]), float(xy[1])) if len(xy) >= 2 else (pg.centroid.x, pg.centroid.y)
+        out.append((k, x, y, pg.bounds))
+    return out
+
 def parts_of_sheet(sh, sheet_no):
     """group the sheet's items into parts: an outer part outline + everything inside / on it"""
+    if bad_loops(sh): raise ValueError('เส้นขอบชิ้นงานไขว้ตัวเอง')
     items = sh['items']
     body = [i for i, it in enumerate(items) if it['kind'] == 'BODY' and it['closed']]
     polys = {i: Polygon(items[i]['pts']).buffer(0) for i in body}
@@ -199,7 +215,7 @@ def open_job(data, fname, S=None, skip=None):
     S = S if S is not None else eps.sheets(bytes(data))
     base = job_name(fname)
     mats = {}
-    notes = []
+    notes = []; defects = []
     skip = skip or {}
     nd = sum(len(v) for v in skip.values())
     if nd: notes.append(f'ลบเส้นออก {nd} เส้น (ไม่นำไปจัดและไม่อยู่ในไฟล์ที่บันทึก)')
@@ -215,13 +231,25 @@ def open_job(data, fname, S=None, skip=None):
             notes.append(f'ไฟล์ไม่มีกรอบแผ่น — นำชิ้นงานสี {sh["body_rgb"]} ({sh["wood"] or "ไม่รู้ชนิดไม้"}) มาจัดลงแผ่นใหม่ 1219 × 2420')
         elif sh['nframes'] > 1:
             notes.append(f'แผ่น {sh["index"]} เป็นแผ่นเศษหลายแผ่นต่อกัน — นำชิ้นงานมาจัดใหม่บนแผ่นเต็ม')
+        bl = bad_loops(sh)
+        if bl:                                     # never hand these to the geometry engine: list them for the user instead
+            for k, x, y, b in bl:
+                it = sh['items'][k]
+                defects.append(dict(sheet=sh['index'], k=it.get('_i', k), t='cross', x=x, y=y, box=list(b),
+                                    text=f'เส้นขอบไขว้ตัวเอง · ชิ้นสี {it["rgb"]} ขนาด {b[2] - b[0]:.0f} × {b[3] - b[1]:.0f} มม. · จุดไขว้ X {x:.1f} Y {y:.1f}'))
+            continue
         parts, loose = parts_of_sheet(sh, sh['index'])
         if loose:
             notes.append(f'แผ่น {sh["index"]}: มีเส้น {len(loose)} เส้นที่ไม่ได้อยู่ในชิ้นงานใด (ไม่นำไปจัด)')
+            for k in loose:
+                it = k if isinstance(k, dict) else sh['items'][k]; p = np.asarray(it['pts']); lo, hi = p.min(0), p.max(0)
+                defects.append(dict(sheet=sh['index'], k=it.get('_i', -1), t='stray', x=float((lo[0] + hi[0]) / 2), y=float((lo[1] + hi[1]) / 2),
+                                    box=[float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])],
+                                    text=f'เส้นสี {it["rgb"]} ไม่อยู่ในชิ้นงานใด (ไม่นำไปจัด)'))
         w = sh['wood'] or f'สี {sh["body_rgb"]}'
         m = mats.setdefault(w, dict(wood=w, thick=sh['thick'], sheets=[], parts=[], colors=set()))
         m['sheets'].append(sh); m['parts'] += parts; m['colors'].add(sh['body_rgb'])
-    return dict(base=base, mats=mats, notes=notes)
+    return dict(base=base, mats=mats, notes=notes, defects=defects)
 
 def maxrects_layout(parts, n, tries):
     bins = best_pack(parts, n, tries)

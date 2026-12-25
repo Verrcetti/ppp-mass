@@ -25,7 +25,7 @@ def open_job(data, fname, skip=None):
                              loose=any(sh.get('loose') for sh in m['sheets']),
                              util=round(100 * area / (max(1, len(m['sheets'])) * mass.SW * mass.SH), 1)))
         return _j(dict(ok=True, base=J['base'], mats=mats, notes=J['notes'], ndel=sum(len(v) for v in _S['skip'].values()),
-                       tight=tight, big=big, relax=bool(_S.get('relax'))))
+                       tight=tight, big=big, relax=bool(_S.get('relax')), defects=J.get('defects', [])))
     except ValueError as e:
         return _j(dict(ok=False, error=str(e)))
 
@@ -93,8 +93,12 @@ def set_orient(o):
     mass.ORIENT = o if o in ('v', 'h') else 'auto'
     return _j(dict(ok=True, orient=mass.ORIENT))
 
+def _crossed():
+    return any(d['t'] == 'cross' for d in (_S.get('job') or {}).get('defects', []))
+
 def table_row(n):
     J = _S['job']
+    if _crossed(): return _j(dict(n=int(n), error='มีเส้นขอบชิ้นงานไขว้ตัวเอง — แก้แบบก่อน'))
     try: P = mass.plan(J, int(n), full=False)
     except ValueError as e: return _j(dict(n=int(n), error=_named(str(e))))
     tot = sum(p['nsheets'] for p in P)
@@ -118,6 +122,7 @@ def _pv(items, W, H):
     return dict(W=W, H=H, d=out)
 
 def make(n):
+    if _crossed(): return _j(dict(ok=False, error='มีเส้นขอบชิ้นงานไขว้ตัวเอง — แก้แบบก่อน', errors=['มีเส้นขอบชิ้นงานไขว้ตัวเอง — แก้แบบก่อน']))
     try:
         J = _S['job']; n = int(n)
         P = mass.plan(J, n, full=True)

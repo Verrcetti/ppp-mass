@@ -96,6 +96,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 .kc i{width:10px;height:4px;border-radius:2px;display:inline-block}
 .ori{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px;font-size:14px}.ori .lb{color:var(--mute);margin-right:2px}.ori button{min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.ori button[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:600}.ori button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .note{font-size:13px;color:var(--warn);margin:4px 0}
+.fitw.soft{border-color:var(--warn)}.fitw.soft h5{color:var(--warn)}.pin{min-height:36px;padding:0 10px;margin-right:6px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.pin:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.fitw .it.def{display:flex;align-items:flex-start;gap:4px}
 .fitw{border:1.5px solid var(--bad);border-radius:10px;padding:10px 12px;margin:10px 0 4px;font-size:14px}.fitw h5{margin:0 0 4px;font-size:15px;color:var(--bad)}.fitw .sub{font-size:13px;color:var(--mute);margin-bottom:6px}.fitw .it{border-top:1px solid var(--line);padding:6px 0;font-size:13px}.fitw label{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:600;cursor:pointer}.fitw input{width:20px;height:20px;accent-color:var(--acc)}
 .ask{border:1px solid var(--acc);border-radius:12px;padding:10px 12px;margin:8px 0;background:light-dark(#fff8ee,#241c12);font-size:14px}.ask .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .file{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:8px}
@@ -144,7 +145,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 <header id="bar">
  <button class="ib" id="back" aria-label="กลับหน้าแรก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2b2f34"/><rect x="6" y="5" width="20" height="22" rx="2" fill="none" stroke="#efe6d4" stroke-width="1.4" opacity=".55"/><g fill="none" stroke="#ff8c00" stroke-width="1.8"><rect x="9" y="8" width="6" height="6" rx="1"/><rect x="17" y="8" width="6" height="6" rx="1"/><rect x="9" y="17" width="6" height="6" rx="1"/><rect x="17" y="17" width="6" height="6" rx="1"/></g></svg>
- <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 2.8</span></h1>
+ <h1 id="ttl">PPP.Mass<span class="ver" id="verb">V 2.9</span></h1>
  <button class="ib" id="palBtn" aria-label="จานสีมาตรฐาน" title="จานสีมาตรฐาน CorelDRAW"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.1-.9-1.5-.9-2.5 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="14.5" cy="7" r="1.2" fill="currentColor"/><circle cx="17" cy="10.5" r="1.2" fill="currentColor"/></svg></button>
  <button class="ib" id="dlBtn" aria-label="ไฟล์ที่บันทึก" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg><span id="dlN" class="dln">0</span></button>
  <button class="ib" id="openBtn2" aria-label="เลือกไฟล์ EPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/></svg></button>
@@ -235,7 +236,7 @@ ol.how{margin:0;padding-left:22px;font-size:14px;max-width:46em}ol.how li{margin
 </div></div>
 <div id="msg" hidden role="alert"><button id="msgX" aria-label="ปิด">×</button><span id="msgT"></span></div>
 <script>
-const APP_VER='V 2.8';
+const APP_VER='V 2.9';
 const $=id=>document.getElementById(id);
 const WCOL={MDF6:'#57d669',MDF9:'#ff2b2b',PLY9:'#ff8c00',PLY5:'#ff00ff',MDF4:'#0a7db5','กระดาษอัด2.5':'#663333'};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -269,7 +270,8 @@ async function openFile(f){
  try{const buf=await f.arrayBuffer();const r=await call({t:'open',buf,name:f.name},[buf]);
   if(!r.ok){busy();showMsg('อ่านไฟล์ไม่ได้: '+r.error);return}
   JOB=Object.assign(r,{name:f.name,size:f.size,rows:[]});RES=null;SKIP={};DHIST=[];SRC=null;show('job');renderJob();
-  if(blocked()){busy();return}
+  FOC=-1;if((JOB.defects||[]).length){await showSrc()}
+  if(blocked()){busy();const c=(JOB.defects||[]).findIndex(d=>d.t==='cross');if(c>=0)goDef(c);return}
   await calcRows(JOB);
  }catch(e){busy();showMsg('ทำไฟล์ไม่ได้: '+e.message)}}
 async function calcRows(job){
@@ -297,12 +299,31 @@ async function moreRows(job){const t0=Date.now();job.extra=true;job.all=job.rows
 const woodTxt=w=>w==='กระดาษอัด2.5'?'กระดาษอัด 2.5':w;
 function sw(w){return `<span class="sw" style="background:${WCOL[w]||'#999'}"></span>`}
 function renderJob(){$('fname').textContent=JOB.name;$('fsize').textContent=(JOB.size/1048576).toFixed(1)+' MB · งาน 1 ชุด';
- $('mats').innerHTML=`<div class="sheet"><h4>งาน 1 ชุดในไฟล์</h4><table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>ชิ้น</th><th>ชิ้น R45</th><th>ใช้ไม้</th></tr>${JOB.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td>${m.loose?'ไม่มีกรอบ':m.sheets}</td><td>${m.parts}</td><td>${m.cham}</td><td>${m.loose?'—':m.util+'%'}</td></tr>`).join('')}</table>${JOB.notes.length?`<div class="note">${JOB.notes.map(esc).join('<br>')}</div>`:''}${fitBox()}</div>`;
+ $('mats').innerHTML=`<div class="sheet"><h4>งาน 1 ชุดในไฟล์</h4><table class="tb"><tr><th>ไม้</th><th>แผ่น</th><th>ชิ้น</th><th>ชิ้น R45</th><th>ใช้ไม้</th></tr>${JOB.mats.map(m=>`<tr><td>${sw(m.wood)}${esc(m.wood_txt)}</td><td>${m.loose?'ไม่มีกรอบ':m.sheets}</td><td>${m.parts}</td><td>${m.cham}</td><td>${m.loose?'—':m.util+'%'}</td></tr>`).join('')}</table>${JOB.notes.length?`<div class="note">${JOB.notes.map(esc).join('<br>')}</div>`:''}${defBox()}${fitBox()}</div>`;
  if($('relaxOk'))$('relaxOk').onchange=e=>setRelax(e.target.checked);
+ document.querySelectorAll('.pin[data-d]').forEach(b=>b.onclick=()=>goDef(+b.dataset.d));
+ if($('strayNext'))$('strayNext').onclick=()=>{const S=DEFS.map((d,i)=>d.t==='stray'?i:-1).filter(i=>i>=0);if(!S.length)return;const at=S.indexOf(FOC);goDef(S[(at+1)%S.length])};
  const stop=blocked();$('goBtn').disabled=stop;$('fillBtn').disabled=stop;
  renderTable();renderResult()}
 /* R45 parts that only fit with no room to spare: warn, and arrange only after the user ticks 'accept' */
-function blocked(){return !!JOB&&((JOB.big||[]).length>0||((JOB.tight||[]).length>0&&!JOB.relax))}
+/* defects in the drawing (V 2.9): self-crossing outlines block arranging; lines on no part are only pointed at.
+   Each one is pinned on the original file's drawing; 📍 zooms there */
+let DEFS=[],FOC=-1;
+function defBox(){DEFS=JOB.defects||[];const C=DEFS.filter(d=>d.t==='cross'),S=DEFS.filter(d=>d.t==='stray');let h='';
+ if(C.length)h+=`<div class="fitw" role="alert"><h5>⚠ จุดบกพร่องในแบบ ${C.length} จุด — จัดเรียงไม่ได้</h5><div class="sub">เส้นขอบชิ้นงานไขว้ตัวเอง (มุมถูกลากซ้ำ ใน CorelDRAW จะดูเหมือนปกติ) · แก้แบบแล้วเปิดไฟล์ใหม่ หรือใช้ ✂ ลบเส้น ลบชิ้นนั้นออก · แตะ 📍 เพื่อดูจุดในภาพ</div>${C.map((d,i)=>`<div class="it def"><button type="button" class="pin" data-d="${DEFS.indexOf(d)}" aria-label="ดูจุดที่ ${i+1} ในภาพ">📍 ${i+1}</button><span>${esc(d.text)}</span></div>`).join('')}</div>`;
+ if(S.length)h+=`<div class="fitw soft"><h5>เส้น / รู ${S.length} จุด ไม่อยู่ในชิ้นงานใด</h5><div class="sub">ไม่นำไปจัด · วงส้มบนภาพ · ถ้าเป็นรูของชิ้นงาน ให้เปลี่ยนสีให้ตรงกับชิ้นนั้น หรือย้ายเข้าไปในชิ้น</div><button type="button" class="pin" id="strayNext">📍 ดูทีละจุด</button></div>`;
+ return h}
+async function showSrc(){if(!SRC)SRC=await call({t:'src'});P=srcP();fit();draw()}
+async function goDef(i){const d=DEFS[i];if(!d)return;FOC=i;if(!P||!P.src)await showSrc();const o=P.all.find(o=>o.s.index===d.sheet);if(!o)return;
+ const w=cv.clientWidth,h=cv.clientHeight,bw=Math.max(40,d.box[2]-d.box[0]),bh=Math.max(40,d.box[3]-d.box[1]);const s=Math.min((w-40)/(bw*2.2),(h-140)/(bh*2.2),12);
+ view={s,x:w/2-(o.x+d.x)*s,y:h/2+d.y*s};draw();$('vfile').textContent=`จุดที่ ${DEFS.filter((q,j)=>q.t===d.t&&j<=i).length}: ${d.text}`}
+function drawDefs(){if(!P||!P.src||!DEFS.length)return;let n=0;ctx.save();
+ DEFS.forEach((d,i)=>{const o=P.all.find(o=>o.s.index===d.sheet);if(!o)return;const cr=d.t==='cross';if(cr)n++;const x=X(o.x+d.x),y=Y(d.y),f=i===FOC,r=f?18:cr?12:8;
+  ctx.strokeStyle=cr?'#e03131':'#f08c00';ctx.lineWidth=f?3.5:2.2;ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();
+  if(f){ctx.setLineDash([6,4]);ctx.lineWidth=1.5;ctx.strokeRect(X(o.x+d.box[0])-4,Y(d.box[3])-4,(d.box[2]-d.box[0])*view.s+8,(d.box[3]-d.box[1])*view.s+8)}
+  if(cr){ctx.setLineDash([]);ctx.fillStyle='#e03131';ctx.beginPath();ctx.arc(x+r*.75,y-r*.75,9,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='600 11px "IBM Plex Sans Thai",sans-serif';ctx.textAlign='center';ctx.fillText(String(n),x+r*.75,y-r*.75+4);ctx.textAlign='left'}});
+ ctx.restore()}
+function blocked(){return !!JOB&&((JOB.defects||[]).some(d=>d.t==='cross')||(JOB.big||[]).length>0||((JOB.tight||[]).length>0&&!JOB.relax))}
 function fitBox(){const T=JOB.tight||[],B=JOB.big||[];let h='';
  if(B.length)h+=`<div class="fitw" role="alert"><h5>⚠ ชิ้นใหญ่เกินแผ่นไม้ ${B.length} ชิ้น — จัดเรียงไม่ได้</h5><div class="sub">แผ่นไม้ 1219 × 2420 มม. · ต้องแบ่งชิ้นในแบบ</div>${B.map(t=>`<div class="it"><b>${esc(t.name)}</b> · ${esc(woodTxt(t.wood))}<br>${esc(t.msg)}</div>`).join('')}</div>`;
  if(T.length)h+=`<div class="fitw" role="alert"><h5>⚠ ชิ้น R45 ยาวเกือบเท่าแผ่นไม้ ${T.length} ชิ้น</h5><div class="sub">ตามมาตรฐานปลายเส้น R45 ต้องห่างขอบแผ่นและชิ้นอื่น 30 มม. ชิ้นเหล่านี้เว้นไม่พอ · ถ้ายอมรับ ปลายเส้น R45 จะห่างแค่ 15 มม. (ด้านยาวที่เส้นวิ่งยังเว้น 30 มม. ตามมาตรฐาน) · หรือแก้ในแบบให้เส้น R45 หยุดก่อนปลายชิ้นอย่างน้อย 15 มม.</div>${T.map(t=>`<div class="it"><b>${esc(t.name)}</b> · ${esc(woodTxt(t.wood))}<br>${esc(t.msg)}</div>`).join('')}<label><input type="checkbox" id="relaxOk"${JOB.relax?' checked':''}> ยอมรับ: ปลายเส้น R45 ห่างแค่ 15 มม. ${T.length} ชิ้น</label></div>`;
@@ -311,7 +332,7 @@ async function setRelax(on){const old=JOB;old.stop=true;busy(on?'กำลัง
  try{const r=await call({t:'relax',on});busy();if(!r.ok){showMsg(r.error);return}
   JOB=Object.assign(r,{name:old.name,size:old.size,rows:[]});RES=null;renderJob();if(!blocked())await calcRows(JOB)}catch(e){busy();showMsg('ทำไม่ได้: '+e.message)}}
 function renderTable(){if(!JOB)return;const R=JOB.rows;
- $('tbl').innerHTML=R.length?`<table class="tb sel1"><tr><th>ชุด</th>${JOB.mats.map(m=>`<th>${sw(m.wood)}${esc(m.wood_txt)}</th>`).join('')}<th>รวม</th><th>ใช้ไม้</th></tr>${R.map(r=>`<tr data-n="${r.n}" class="${JOB.best===r.n?'best':''}${+$('nIn').value===r.n?' cur':''}"><td>${r.n}${JOB.best===r.n?' ★':''}${r.full?' <small>เต็ม '+r.total+' แผ่น</small>':''}</td>${r.per.map(p=>`<td>${p.nsheets}</td>`).join('')}<td><b>${r.total}</b></td><td>${r.util}%</td></tr>`).join('')}</table><p class="hint" style="margin:6px 0 0">ตัวเลข = จำนวนแผ่นไม้ (คำนวณแบบเร็ว ตอนกดจัดเรียงจะลองละเอียดกว่านี้) · ★ = ใช้ไม้คุ้มที่สุด · "เต็ม" = ชุดมากที่สุดที่ยังใช้แผ่นเท่านี้ · แตะแถวเพื่อเลือก${JOB.extra?`<br>กำลังลองจำนวนชุดเพิ่ม (${JOB.tryN||7} ชุด) เพื่อหาจุดคุ้ม…`:JOB.lastN?`<br>ลองถึง ${JOB.lastN} ชุดแล้ว · จำนวนอื่นพิมพ์ในช่องจัดกี่ชุดได้`:''}</p>`:'<p class="hint">กำลังคำนวณ…</p>';
+ $('tbl').innerHTML=R.length?`<table class="tb sel1"><tr><th>ชุด</th>${JOB.mats.map(m=>`<th>${sw(m.wood)}${esc(m.wood_txt)}</th>`).join('')}<th>รวม</th><th>ใช้ไม้</th></tr>${R.map(r=>`<tr data-n="${r.n}" class="${JOB.best===r.n?'best':''}${+$('nIn').value===r.n?' cur':''}"><td>${r.n}${JOB.best===r.n?' ★':''}${r.full?' <small>เต็ม '+r.total+' แผ่น</small>':''}</td>${r.per.map(p=>`<td>${p.nsheets}</td>`).join('')}<td><b>${r.total}</b></td><td>${r.util}%</td></tr>`).join('')}</table><p class="hint" style="margin:6px 0 0">ตัวเลข = จำนวนแผ่นไม้ (คำนวณแบบเร็ว ตอนกดจัดเรียงจะลองละเอียดกว่านี้) · ★ = ใช้ไม้คุ้มที่สุด · "เต็ม" = ชุดมากที่สุดที่ยังใช้แผ่นเท่านี้ · แตะแถวเพื่อเลือก${JOB.extra?`<br>กำลังลองจำนวนชุดเพิ่ม (${JOB.tryN||7} ชุด) เพื่อหาจุดคุ้ม…`:JOB.lastN?`<br>ลองถึง ${JOB.lastN} ชุดแล้ว · จำนวนอื่นพิมพ์ในช่องจัดกี่ชุดได้`:''}</p>`:(blocked()?'<p class="hint">ยังคำนวณไม่ได้ — ดูกล่องเตือนด้านบน</p>':'<p class="hint">กำลังคำนวณ…</p>');
  document.querySelectorAll('#tbl tr[data-n]').forEach(tr=>tr.onclick=()=>{$('nIn').value=tr.dataset.n;renderTable()})}
 $('nIn').oninput=renderTable;
 function showRes(r){if(DEL){DEL=false;SEL.clear();delUI()}RES=r;CURS=0;ALL=true;$('allS').classList.add('on');renderResult();drawSheet()}
@@ -391,7 +412,7 @@ function drawOne(pv,ox,lab,hl){
  for(const c in by){ctx.strokeStyle=c.toLowerCase()==='#ffff00'?'#c9a600':c;ctx.lineWidth=c==='#FF0000'||c==='#000000'?1.4:0.9;ctx.beginPath();for(const a of by[c]){ctx.moveTo(X(ox+a[0]),Y(a[1]));for(let i=2;i<a.length;i+=2)ctx.lineTo(X(ox+a[i]),Y(a[i+1]))}ctx.stroke()}
  if(lab){ctx.fillStyle=getComputedStyle(document.body).color;ctx.font='600 13px "IBM Plex Sans Thai",sans-serif';ctx.fillText(lab,X(ox),Y(0)+18)}}
 function draw(){const dpr=devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cv.clientWidth,cv.clientHeight);if(!P)return;
- if(P.src){drawSrc();return}
+ if(P.src){drawSrc();drawDefs();return}
  if(P.all){P.all.forEach(o=>drawOne(o.pv,o.x,`แผ่น ${o.s.no} · ${woodTxt(o.s.wood)}${o.s.cham?' · R45':''}${o.s.count>1?` · ตัด ${o.s.count}`:''}`,o.i===CURS));return}
  ctx.fillStyle='#efe6d4';ctx.strokeStyle='#5c564c';ctx.lineWidth=1;ctx.fillRect(X(0),Y(P.H),P.W*view.s,P.H*view.s);ctx.strokeRect(X(0),Y(P.H),P.W*view.s,P.H*view.s);
  const by={};P.d.forEach(o=>(by[o.c]=by[o.c]||[]).push(o.p));

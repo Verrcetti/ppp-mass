@@ -253,6 +253,7 @@ def _loose_sheets(subs):
     for c, ks in body.items():
         for k in ks:
             pg = Polygon(subs[k][2]).buffer(0)
+            if pg.geom_type != 'Polygon': pg = max(getattr(pg, 'geoms', [pg]), key=lambda g: g.area)   # a self-crossing outline splits in two
             if pg.area > 0: polys.append(pg); owner.append(c)
     tree = STRtree(polys)
     stray = 0
