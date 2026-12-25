@@ -9,16 +9,29 @@ import shapely
 from shapely.geometry import Polygon, LineString
 from mass import SW, SH, HALF, CHALF, rot_pts
 
+def _areas(g):
+    """only the polygon parts of a geometry (drops points / lines left by snapping or make_valid)"""
+    if g.geom_type in ('Polygon', 'MultiPolygon'): return g
+    ps = []
+    for p in shapely.get_parts(g):
+        if p.geom_type == 'Polygon': ps.append(p)
+        elif p.geom_type == 'MultiPolygon': ps += list(p.geoms)
+    if not ps: return shapely.Polygon()
+    return ps[0] if len(ps) == 1 else shapely.MultiPolygon(ps)
+
 def symdiff(a, b):
     """robust even-odd step: snap to a 0.001 mm grid (avoids GEOS TopologyException on touching curves)"""
+    # keep areas only, in and out: a snapped result can carry line scraps, and the browser's older GEOS stops dead
+    # ("Overlay input is mixed-dimension") when such a collection goes into the next step
+    a, b = _areas(a), _areas(b)
     try:
-        return shapely.symmetric_difference(a, b, grid_size=0.001)
+        return _areas(shapely.symmetric_difference(a, b, grid_size=0.001))
     except Exception:
-        return shapely.make_valid(shapely.set_precision(a, 0.01)).symmetric_difference(shapely.make_valid(shapely.set_precision(b, 0.01))).buffer(0)
+        return _areas(shapely.make_valid(shapely.set_precision(a, 0.01)).symmetric_difference(shapely.make_valid(shapely.set_precision(b, 0.01))).buffer(0))
 
 def material_shape(part):
     """even-odd union of the part's closed body loops (outer minus holes plus parts sitting in holes)"""
-    loops = [shapely.make_valid(Polygon(it['pts'])).buffer(0) for it in part['items'] if it['kind'] == 'BODY' and it['closed']]
+    loops = [_areas(shapely.make_valid(Polygon(it['pts'])).buffer(0)) for it in part['items'] if it['kind'] == 'BODY' and it['closed']]
     loops.sort(key=lambda p: -p.area)
     shp = loops[0]
     for q in loops[1:]:

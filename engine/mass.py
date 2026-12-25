@@ -74,11 +74,15 @@ def parts_of_sheet(sh, sheet_no):
                 if np.min(d) < 1.0: cham.append(it['pts'])               # chamfer line on the outer edge
         # net wood of the part (outer minus holes, plus parts sitting in its holes) for the "wood used" figures
         loops = sorted([polys[k] for k in pt['members'] if k in polys], key=lambda q: -q.area)
-        net = loops[0]
-        for q in loops[1:]:
-            if q.area >= 1.0:
-                try: net = shapely.symmetric_difference(net, q, grid_size=0.001)
-                except Exception: net = net.difference(q) if net.contains(q) else net
+        # by nesting depth (outline +, hole -, part in a hole +, ...): plain areas, no overlay. The overlay version could hand
+        # the browser's older GEOS a polygon+line collection, and it stopped dead ("Overlay input is mixed-dimension")
+        net_a = loops[0].area
+        for j, q in enumerate(loops[1:], 1):
+            if q.area < 1.0: continue
+            rp = q.representative_point()
+            depth = sum(1 for o in loops[:j] if o.area > q.area and o.contains(rp))
+            net_a += -q.area if depth % 2 else q.area
+        net = type('N', (), {'area': max(net_a, 0.0)})()
         out.append(dict(key=f'{sheet_no}:{n}', sheet=sheet_no, items=[items[k] for k in pt['members']],
                         outline=ol, area=net.area, aout=pg.area, cham=np.vstack(cham) if cham else None, cham_lines=cham,
                         has_r45=any(items[k]['kind'] == 'R45' for k in pt['members'])))
